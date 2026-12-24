@@ -1,0 +1,68 @@
+KNIGHTLINE   /   PHASE 1   /   v1.0.0
+Board camera for iPhone and Android
+
+This release opens a local camera preview, runs offline after setup and displays technical logs. Calibration, chess analysis, tracking and piece recognition are outside Phase 1. No build step, API key or backend is needed.
+
+PUBLISH FROM YOUR PHONE
+
+1. Save the ZIP in Files. On iPhone, tap the ZIP to extract it. On Android, use Extract. Open the extracted folder. You should see these nine files together.
+
+   index.html
+   app.js
+   styles.css
+   sw.js
+   manifest.webmanifest
+   icon-192.png
+   icon-512.png
+   viewfinder.svg
+   SETUP.txt
+
+2. Open https://github.com/new in your phone browser and sign in. Create a public repository named knightline. Enable Add README so the default branch exists. The steps below assume the branch is called main. Use your actual branch name if it differs. Only upload the provided files. A public repository and its website can be viewed by anyone.
+
+3. In the repository's Code tab choose Add file → Upload files → choose your files. Use Browse or Choose Files to open the extracted folder. Select all nine files and commit the changes to the default branch. If multiple selection is unavailable, repeat the upload for the remaining files. If controls are hidden, request the desktop site in the browser menu.
+
+   Check the main file list. You should see index.html beside the GitHub README. Upload the contents of the folder, without a surrounding folder or ZIP. Keep the original case and extensions.
+
+4. Open this repository's Settings → Pages. Under Build and deployment choose Deploy from a branch. Pick main and /(root), then Save. If you cannot find Settings, check the repository's overflow menu. Wait for the deployment to finish. Refresh Pages and tap Visit site. Publishing can take several minutes.
+
+5. Open that HTTPS link directly in Safari or Chrome. A file preview or GitHub's source view is the wrong place to test the camera. Check for the lime knight symbol. Tap the question mark for in-app setup instructions.
+
+INSTALL AND TEST
+
+1. On iPhone in Safari, open Share → Add to Home Screen. Turn on Open as Web App if shown, then tap Add. On Android in Chrome, use the menu and look for Install, Install and create shortcut, or Add to Home screen.
+
+2. While still online, open Knightline from the new Home Screen icon. Wait for Offline ready. Tap Diagnostics. The log should report seven verified app files. The service worker is installed separately by the browser. This text guide is separate from the in-app help.
+
+3. Fix the phone above the board with the lens pointing straight down. In the app, leave Rear camera and 720p · Balanced selected. Tap Start camera and allow camera access. Confirm that you see the board through the back lens, with a small margin on all sides. Move a piece and check that the image follows for at least 15 seconds. No moves or arrows are expected yet.
+
+4. Confirm Live and a nonzero frame size. A frame rate may appear after two seconds. A leading ~ means the browser reported a configured rate instead of frame counts. Your camera may return a different resolution from the target. Expand and exit the view using the corner icon. Rotate the phone if useful. The app preserves the full frame, so black bars are normal.
+
+5. Choose 480p · Low power and check that the preview restarts. Tap Stop camera. Confirm Standby returns. Restart, leave the app and come back. The camera should be released. Tap Start camera to resume.
+
+6. After Offline ready appears in the installed app, close it completely. Disable Wi-Fi and mobile data. Reopen the same Home Screen icon and tap Start camera. Confirm the board is live again without a connection. Restore your connectivity.
+
+PASS
+The installed app reopens offline, displays the rear camera, keeps the full board visible, and can stop and restart. Report your result and the frame size before Phase 2.
+
+FIXES
+
+• Site missing or 404 — Check the Pages branch and root folder. Verify that index.html appears at the top level. Check deployment status in GitHub Actions. Allow up to ten minutes for publishing.
+• Missing styles, art or offline files — Match the nine filenames exactly. Avoid duplicates such as app (1).js. After fixing the repository, reopen the published site online. Use Diagnostics → Check offline files.
+• Permission denied — Check camera access in the browser's site settings and phone settings. Open the HTTPS address directly. Close other camera apps and retry.
+• Wrong or distorted view — Select Camera after allowing access. Try the standard back lens if offered. System default can show the selfie camera. Avoid an ultra-wide lens when possible. Raise the stand and center the physical lens over the board.
+• Glare or blur — Clean the lens. Use diffuse light from both sides and avoid reflections from overhead lights. Wait for focus and exposure to settle.
+• Phone heats up — Use 480p · Low power and lower screen brightness. Stop the camera between sessions.
+• Screen turns off — The app requests a screen wake lock during preview. Your phone can decline it. Check Diagnostics and keep the app in the foreground.
+• Offline launch fails later — Browser or phone storage cleanup can remove cached files. Open the Home Screen app online, let it finish checking its files, then repeat the offline test.
+• Need help — Open Diagnostics → Copy log. Paste the log and state your phone model, browser and which step failed. No board photo is needed.
+
+PRIVACY
+
+GitHub Pages serves static files. Camera video stays on the phone. The app does not request audio, record video, upload frames or use analytics. Logs are held in memory for this session. Copy log only places text on your clipboard.
+
+OFFICIAL REFERENCES
+
+https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository
+https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios
+https://support.google.com/chrome/answer/9658361

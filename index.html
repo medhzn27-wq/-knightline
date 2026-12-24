@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101311">
+  <meta name="description" content="Frame a physical chessboard using your phone’s camera. The preview stays on this device.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Knightline">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src 'self' blob:; worker-src 'self'; frame-src 'none'">
+  <title>Knightline · Board camera</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.2a2.65 2.65 0 1 1 4.4 2c-1.2.9-1.8 1.2-1.8 2.4M12 17h.01"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 6.75H7l1.7-2.5h6.6L17 6.75h3.5A1.5 1.5 0 0 1 22 8.25v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.25v-10a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="13" r="4.05"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-switch" viewBox="0 0 24 24"><path d="M3 10a9.2 9.2 0 0 1 15.7-4.4L21 8M21 3v5h-5M21 14A9.2 9.2 0 0 1 5.3 18.4L3 16M3 21v-5h5"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-res" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M6 14v-4m5 4v-4m-5 2h5m3 2v-4h2a2 2 0 1 1 0 4Z"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Zm-3.5 9.5 2.5 2.6 4.7-5"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="i-small" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5c0-1-.5-2-2-2H5a2 2 0 0 0-2 2v8c0 1 .5 2 2 2"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <h1><svg aria-hidden="true" viewBox="0 0 64 64"><path fill="#ccfb78" d="M13 48c.7-8 10.3-14.3 15-20l-6 3-4 .4-5.4 6.2-7.5-5.2 3.1-6.2L22.5 12l-.8-8.2 10.6 5.5C48 10.5 56 24 55 45.7v2.4h-5.8C49 34 44 23 36.8 20c6.8 9.4 7.7 17 6.4 28zM10.5 52H55l3 7H7.5z"/>
+<path fill="#10140f" d="m18.5 22 8.8-5.3-1.6 4.4-5 2.7z"/></svg>Knightline</h1>
+      <button type="button" class="status" id="offline" aria-haspopup="dialog"><i></i><span id="cacheText" aria-live="polite">Checking offline</span></button>
+      <button type="button" class="icon-button" id="help" aria-label="Setup and installation help" aria-haspopup="dialog"><svg><use href="#i-help"/></svg></button>
+    </header>
+    <div id="boot" class="notice" role="alert">Loading camera controls… If this stays here, check that app.js and styles.css are beside index.html on GitHub Pages and JavaScript is enabled.</div>
+    <div id="workspace">
+      <section id="finder" aria-label="Board camera">
+        <div id="preview">
+          <video id="video" autoplay muted playsinline disablepictureinpicture aria-label="Live camera preview"></video>
+          <div id="idle">
+            <div class="flag" role="status"><i></i><span id="state">Standby</span></div>
+            <p id="hint">Keep all four corners in view.</p>
+          </div>
+        </div>
+        <div id="telemetry" hidden>
+          <span class="flag"><i></i><span id="feedStatus" role="status">Live</span></span>
+          <span id="metrics"></span>
+          <button type="button" id="expand" aria-pressed="false" class="icon-button" aria-label="Expand view"><svg><use id="viewIcon" href="#i-zoom"/></svg></button>
+        </div>
+      </section>
+      <div class="controls">
+        <div id="cameraError" class="notice" role="alert" hidden></div>
+        <div id="cacheError" class="notice" role="alert" hidden></div>
+        <button id="start" type="button" class="primary" disabled><svg><use id="startIcon" href="#i-camera"/></svg><span id="action">Start camera</span></button>
+        <section class="panel" aria-label="Camera controls and diagnostics">
+          <label class="row" for="source">
+            <svg><use href="#i-switch"/></svg><span>Camera</span>
+            <span class="value" id="sourceValue" aria-hidden="true">Rear camera</span><svg class="chevron"><use href="#i-down"/></svg>
+            <select id="source" aria-label="Camera">
+              <option value="rear">Rear camera</option>
+              <option value="default">System default</option>
+            </select>
+          </label>
+          <label class="row" for="quality">
+            <svg><use href="#i-res"/></svg><span>Quality</span>
+            <span class="value" id="qualityValue" aria-hidden="true">720p · Balanced</span><svg class="chevron"><use href="#i-down"/></svg>
+            <select id="quality" aria-label="Video quality">
+              <option value="low">480p · Low power</option>
+              <option value="balanced" selected>720p · Balanced</option>
+              <option value="high">1080p · Detail</option>
+            </select>
+          </label>
+          <details id="diagnostics">
+            <summary class="row"><svg><use href="#i-log"/></svg><span>Diagnostics</span><span class="value" id="logCaption"></span><svg class="chevron"><use href="#i-down"/></svg></summary>
+            <div class="logs">
+              <div class="log-head"><strong>Session log</strong><button id="copy" type="button"><svg><use href="#i-copy"/></svg><span id="copyLabel" role="status">Copy log</span></button></div>
+              <pre id="log" tabindex="0" aria-label="Session log, newest first"></pre>
+              <textarea hidden id="fallback" readonly aria-label="Select this log to copy it"></textarea>
+              <button type="button" class="minor" id="retry">Check offline files</button>
+            </div>
+          </details>
+        </section>
+        <p class="privacy"><svg><use href="#i-shield"/></svg>Video stays on your phone</p>
+      </div>
+    </div>
+  </main>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guideTitle">Camera setup</h2>
+      <button class="icon-button" aria-label="Close help"><svg><use href="#i-close"/></svg></button>
+    </form>
+    <div class="instructions">
+      <p id="readiness"></p>
+      <h3>Install on your phone</h3>
+      <p><b>iPhone</b> · Open the HTTPS site in Safari. Tap Share → Add to Home Screen. Enable Open as Web App if shown, then tap Add.</p>
+      <p><b>Android</b> · Open the site in Chrome and choose Install from its menu. Look under Install and create shortcut or Add to Home screen.</p>
+      <h3>Check offline access</h3>
+      <p>Open the Home Screen app online once. Wait for <b>Offline ready</b>, allow the camera and check the picture. Close the app, disable Wi-Fi and mobile data, then reopen it from the same icon. If files are missing, reconnect and tap <b>Diagnostics → Check offline files</b>.</p>
+      <h3>Set up the stand</h3>
+      <p>Place the lens directly over the board’s center. Keep a small border around all four corners. Use soft light from the sides to avoid glare. If the board looks curved, choose the normal rear lens and raise the stand.</p>
+      <h3>Check the picture</h3>
+      <p>Tap <b>Start camera</b> and allow access. Extra lenses appear under Camera after permission if your phone exposes them. System default can use a selfie camera. Quality is a target. The live strip shows the actual frame size.</p>
+      <p>If the phone warms up, select <b>480p · Low power</b>. If the view goes black, close other camera apps and restart the preview. For blocked access, allow the camera in your browser’s website settings.</p>
+      <h3>Privacy and scope</h3>
+      <p>Phase 1 only previews video. The app requests no microphone, saves no camera frames and sends no footage. It releases the camera when you leave. Copying the session log includes technical details only.</p>
+    </div>
+  </dialog>
+</body>
+</html>
