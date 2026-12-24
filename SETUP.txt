@@ -1,7 +1,15 @@
-KNIGHTLINE   /   PHASE 4   /   v4.0.0
-Automatic move tracking on a fixed physical chessboard
+KNIGHTLINE   /   PHASE 5   /   v5.0.0
+Read a physical chess position, check it and study the moves
 
-This is the full app with camera, calibration, manual position entry, tracking and optional Stockfish analysis. Use on training boards where help is permitted or for post-game review. The tracker starts from a known setup. It cannot identify the individual pieces in an arbitrary photograph.
+All five phases are included. The phone processes video, scans and analysis locally. Use for training where assistance is permitted or for post-game review. Install or update with the instructions below before running these tests.
+
+QUICK SCAN TEST
+
+1. Open the installed app online once. Wait for Offline ready. In Diagnostics check for 5.0.0 and 22 verified app files. Tap Start camera, allow access and tap Calibrate board. Tap the outside playing corners a1, h1, h8, a8 and tap Use board. Check the alignment of the grid and the orientation (see Calibrate below).
+2. Set up a simple position. Put the white king on e1, a white rook on a1 and the black king on e8. Leave every other square empty. Take your hands out of view. Tap Scan position. If tracking is active, end it first.
+3. In Review scan, switch between Photo and Pieces. Expect three pieces in the correct places, with White at the bottom. Tap a square, then a piece or Erase to correct an error. For a deliberate check, tap a1, then Erase. Tap Undo correction to restore the rook.
+4. Choose White to move. Leave castling and en passant off for this test. Tap Analyze. Look for three suggestions and a green first arrow in Camera view. The exact moves can vary. Verify each arrow starts on a white piece.
+5. Close the app, disable cellular data and Wi-Fi and reopen it from the same Home Screen icon. Start the camera and repeat the scan. Verify the pieces, choose White to move and tap Use & track → Start tracking. Wait for Ready. Move the rook from a1 to a4. Check for Ra4 and Black to move. End tracking and restore networking.
 
 QUICK TEST WITH A BOARD
 
@@ -13,7 +21,7 @@ Open the installed app. Tap Analyze a position → Try mate in 1 → Analyze pos
 
 INSTALL OR UPDATE FROM YOUR PHONE
 
-1. Save the ZIP to Files. Tap the ZIP to extract it. Open the new folder and confirm that all 22 files are together.
+1. Save the ZIP to Files. Tap the ZIP to extract it. Open the new folder and confirm that all 29 files are together.
 
    index.html            app.js             styles.css
    sw.js                 board.js           vision-worker.js
@@ -21,24 +29,26 @@ INSTALL OR UPDATE FROM YOUR PHONE
    icon-192.png          icon-512.png       viewfinder.svg
    OPENCV-LICENSE.txt    SETUP.txt
    chess.js              analysis.js        CHESS-LICENSE.txt
-   tracking.js
+   tracking.js           scan.js            scan-worker.js
+   board_photo_occupancy.onnx               board_photo_pieces.onnx
+   ort.wasm.min.js       ort-wasm.wasm      ort-wasm-simd.wasm
    stockfish-18-lite-single.js
    stockfish-18-lite-single.wasm
    STOCKFISH-GPL.txt     CREDITS.txt        Stockfish-source.zip
 
-   Leave Stockfish-source.zip intact. It contains the engine source for redistribution and is not run by the app. Upload it with the other 21 files.
+   Leave Stockfish-source.zip intact. It contains the engine source for redistribution and is not run by the app. Upload it with the other 28 files.
 
 2. Use your existing GitHub repository. If this is a first install, create a repository at https://github.com/new with Add README enabled. GitHub Free requires a public repository for Pages. Only publish these files if you want the site and source to be public. They contain no personal calibration data. Leave the repository private if you prefer to keep the files private and use a suitable private HTTPS host.
 
-3. In the repository Code tab, choose the menu next to Code → Upload files, or Add file → Upload files. In your phone's file browser select the 22 extracted files together. Commit directly to main (or your Pages branch). Keep the filenames unchanged and replace the files with matching names. The list at the top level should include index.html, app.js and opencv.js together. Upload the contents directly, without an enclosing folder or duplicate names like app (1).js. If an older Knightline-Phase-2 folder already exists, leave it alone. Update the root alongside README.md and open the root Pages link. The GitHub README may remain.
+3. In the repository Code tab, choose the menu next to Code → Upload files, or Add file → Upload files. In your phone's file browser select the 29 extracted files together. Commit directly to main (or your Pages branch). Keep the filenames unchanged and replace the files with matching names. The list at the top level should include index.html, app.js and opencv.js together. Upload the contents directly, without an enclosing folder or duplicate names like app (1).js. If an older Knightline-Phase-2 folder already exists, leave it alone. Update the root alongside README.md and open the root Pages link. The GitHub README may remain.
 
 4. Go to the repository's Settings → Pages. If Pages was configured before, keep that source. For a first setup select Deploy from a branch, main and /(root), then Save. Use the repository's actual branch name. If a menu is missing, try Request Desktop Website. In Actions check that the latest Pages deployment succeeds. Open Visit site from Settings → Pages. This gives the exact HTTPS URL, including any leading hyphen in the repository name. A 404 can mean a deployment is pending, disabled or failed. Verify the source, branch and top-level index.html. Do not open the HTML file in Files.
 
 5. On iPhone open the published site in Safari. Use Share → Add to Home Screen → Open as Web App if shown → Add. On Android open the Chrome menu and choose Install or Add to Home screen. If already installed, keep your Home Screen icon if it points to this exact URL. Replace a shortcut that points inside an older version folder.
 
-6. Open the Home Screen app online. Wait for Offline ready. The first download includes about 18 MB of app files including OpenCV and Stockfish. Open Diagnostics and look for Knightline 4.0.0 and 15 verified app files. The service worker is installed separately. The setup guide, notices, source archive and licenses are separate from the offline runtime.
+6. Open the Home Screen app online. Wait for Offline ready. The first download includes about 51 MB of app files before compression, including both models, ONNX Runtime Web, OpenCV and Stockfish. Open Diagnostics and look for Knightline 5.0.0 and 22 verified app files. The service worker is installed separately. The setup guide, notices, source archive and licenses are separate from the offline runtime.
 
-   If the app still reports an earlier version, allow time for the new deployment to finish. Open the site online, close all Knightline windows and restart the app online. A first visit may still display the old version while the browser installs the update. Retry Diagnostics → Check offline files if needed. Check that tracking.js, board.js, vision-worker.js and opencv.js uploaded correctly.
+   If the app still reports an earlier version, allow time for the new deployment to finish. Open the site online, close all Knightline windows and restart the app online. A first visit may still display the old version while the browser installs the update. Retry Diagnostics → Check offline files if needed. Check all 29 filenames against the list above, particularly scan.js, scan-worker.js, both .onnx models and the three ort files.
 
 CALIBRATE
 
@@ -58,6 +68,22 @@ CALIBRATE
 4. Inspect the lime grid. The internal lines should follow all eight ranks and files. Undo removes the last tap. Use board accepts the result and resumes live processing. The board updates up to 8 times per second, or 5 in Low power. The live strip measures camera input, which may be faster.
 
 5. Tap Camera or Board to change views. The grid button toggles coordinates and lines. The expand icon enlarges the current view. Recalibrate if the alignment drifts. Forget erases the saved calibration. Calibration is kept in local browser storage for the most recent setup. Storage cleanup, a new lens, a change of resolution, profile, orientation or a changed camera label can require another calibration. The app cannot detect all physical movement of the board or stand.
+
+SCAN A POSITION
+
+1. Start the camera and calibrate. End tracking if needed. Place the pieces, keep hands and sleeves clear and tap Scan position. Brief movement restarts the stability check. The app checks for a clear grid and motion for at least 0.7 seconds and reports a timeout if the view stays unstable. Cancel scan stops the worker. A stationary hand or small obstruction can still fool the checks.
+2. Review scan shows a draft. Compare Photo with Pieces. Check every square, including empty ones. Amber marks low scores (below 85%) or suspicious placements. A high model score can still be wrong. Check both kings, queens, bishops, pawns and piece colors carefully.
+3. In Pieces tap a square, then a piece from the palette or Erase. Undo correction restores the previous edit. To relocate a piece, erase it first and then add it at its proper square. Closing the review without accepting discards the draft.
+4. Choose White to move or Black to move. Set Castling and en passant AFTER making corrections. A photograph cannot recover the turn, prior moves, repetitions, move counters or special rights. The defaults are no castling, no en passant, halfmove 0 and fullmove 1. Enable all four castling rights for an untouched starting position. Use the empty square crossed by a pawn as the en passant target only immediately after the relevant two-square move. For known exact counters use manual FEN entry.
+5. Tap Analyze for up to three arrows. To follow the next moves, choose Use & track, confirm Current position and tap Start tracking. The scanner runs once per tap. Only tracking updates the board as pieces move. A scan replaces game history upon acceptance. Copy an important FEN first. Basic legality checks catch missing kings and some impossible positions, but a plausible wrong piece may still pass.
+
+SCAN LIMITS AND FIXES
+
+• Use matte, contrasting, standard Staunton pieces and a sharp, unobstructed view. Remove nearby captured pieces. Center pieces on their squares. Try 720p with diffuse lighting from both sides. Avoid a bright window behind the board.
+• If pieces hide one another, raise the stand toward overhead. If piece tops look alike from straight above, try a small tilt from White's side while keeping all bases visible. Recalibrate after any change. Verify a1 using a known piece. A rotated or inaccurate grid will mislabel the position.
+• Unfamiliar sets, glossy wood, custom pieces, reflections and shadows can cause confident mistakes. Use tap corrections or manual entry when repeated scans disagree. For a new game choose Track moves → Start position to bypass scanning.
+• If the model fails to load, reconnect and use Diagnostics → Check offline files. Confirm both model files and the runtime files are present at the site root. Close unused tabs if the phone runs out of memory. Clear browser data only as a last resort since it erases offline files and calibration.
+• Browser test during development used two labeled real photographs from the model project's fixtures with simulated camera input. Both matched all 64 squares offline. This is an integration test with familiar sets. Test your own phone, board and lighting separately.
 
 TRACK A GAME
 
@@ -108,7 +134,7 @@ CHECKPOINT TEST
 
 TROUBLESHOOTING
 
-False or missed moves — This is image differencing, not hand or piece identification. A stationary fingertip, strong shadow, low-contrast piece, camera shake, glare, multiple moves or a bumped piece can confuse it. Adjust lighting and keep pieces centered. Use Correct if the history is wrong. Stop and recalibrate if the phone or board shifted.
+False or missed moves — Tracking compares square changes and uses motion and obstruction checks. A stationary fingertip, strong shadow, low-contrast piece, camera shake, glare, multiple moves or a bumped piece can confuse it. Adjust lighting and keep pieces centered. Use Correct if the history is wrong. Stop and recalibrate if the phone or board shifted.
 
 Curved grid lines or misplaced center squares — A perspective transform assumes a flat board and straight lines. Avoid an ultra-wide lens. Raise the phone, center the lens and recalibrate. Keep the board flat.
 
@@ -120,12 +146,58 @@ Phone getting warm — Select 480p and recalibrate. Pause tracking or disable su
 
 Blocked camera — Open the HTTPS address in Safari or Chrome, allow camera access in the browser and phone settings, and close other camera apps. System default may use a selfie lens. Select a back camera after granting permission.
 
-Analysis unavailable — Check the filenames, especially tracking.js, chess.js, analysis.js and both stockfish-18-lite-single files. Make sure all 15 runtime files are verified. Reconnect and retry Diagnostics → Check offline files. If a search stops, reopen Edit position and analyze again.
+Analysis unavailable — Check the filenames, especially tracking.js, chess.js, analysis.js and both stockfish-18-lite-single files. Make sure all 22 runtime files are verified. Reconnect and retry Diagnostics → Check offline files. If a search stops, reopen Edit position and analyze again.
 
 PRIVACY AND SOFTWARE
 
 Frames, the temporary calibration image and the perspective transform are processed on the phone. Chess positions and engine results stay in session memory. No microphone, frame or position uploads, or analytics. The session log may include moves. Review before sharing. Only the four normalized points and camera setup details are saved locally. GitHub Pages hosts static files. Anyone who can reach a public site can download its code. Publishing the site does not give visitors access to your phone's camera.
 
-See CREDITS.txt for Stockfish.js and chess.js notices and source. This package includes the unmodified OpenCV.js 4.10.0 browser build with embedded WebAssembly. See OPENCV-LICENSE.txt.
+See CREDITS.txt for component sources, model hashes, licenses and attribution. This package includes the unmodified OpenCV.js 4.10.0 browser build with embedded WebAssembly. See OPENCV-LICENSE.txt.
 https://docs.opencv.org/4.10.0/opencv.js
 SHA-256 e9aa95159522347410aba2321a72b19a71764de737b29030a341439ab60ea724
+
+MODEL AND OPTIONAL ONNX EXPORT
+
+Both pretrained files come ready to use from CrispChess, cstr/chess-board-photo-onnx.
+https://huggingface.co/cstr/chess-board-photo-onnx
+https://huggingface.co/cstr/chess-board-photo-onnx/tree/4690fd5418ff7c405a76d1c156077ecd865ac053
+
+No conversion, training, account or model download is needed on the phone. Both files are bundled locally. The publisher reports 85% square accuracy on one unfamiliar wooden set using its full pipeline. That figure does not measure Knightline or whole-board accuracy.
+
+The scanner uses ONNX Runtime Web 1.17.3 in a dedicated worker, one CPU thread, batches of at most four and one network at a time. It releases the worker at the end. OpenCV warps the 8 by 8 playing area to the middle 400 by 400 pixels of an 800 by 800 image in camera orientation. The surrounding region preserves the tops of edge pieces. The chesscog-style crops in scan-worker.js use RGB float32 in NCHW order, divided by 255, then normalized by ImageNet means (0.485, 0.456, 0.406) and standard deviations (0.229, 0.224, 0.225). Calibration maps results to White's view.
+
+board_photo_occupancy.onnx   N x 3 x 100 x 100   empty, occupied
+board_photo_pieces.onnx      N x 3 x 200 x 100   b k n p q r B K N P Q R
+Lowercase is Black. Each output is logits. The review score is the selected occupancy probability multiplied by the predicted piece probability when occupied. It is a heuristic for prioritizing review.
+
+For developers who have the matching PyTorch state dictionaries, the upstream training and export code is here.
+https://github.com/CrispStrobe/CrispChess/blob/fd9b7d34d14a8fafb206216652f8c21885fc278a/tool/board_photo/kaggle/kernel.py
+
+The supplied .onnx files are already the exported weights. Only use the following recipe when rebuilding from the original training outputs board_photo_occupancy.pt and board_photo_pieces.pt. These .pt files are separate training artifacts. In a separate build directory install compatible torch and torchvision versions plus onnx, onnxruntime and numpy. Run this Python code alongside the two .pt files. The code checks each export against PyTorch. Keep the model label order and preprocessing unchanged.
+
+import numpy as np
+import onnx
+import onnxruntime as ort
+import torch
+from torchvision.models import mobilenet_v3_small
+
+for name, classes, height in [('occupancy', 2, 100), ('pieces', 12, 200)]:
+    stem = 'board_photo_' + name
+    model = mobilenet_v3_small(weights=None)
+    model.classifier[3] = torch.nn.Linear(model.classifier[3].in_features, classes)
+    model.load_state_dict(torch.load(stem + '.pt', map_location='cpu', weights_only=True))
+    model.eval()
+    path = stem + '.onnx'
+    torch.onnx.export(model, torch.zeros(1, 3, height, 100), path,
+        input_names=['input'], output_names=['logits'], opset_version=13,
+        dynamic_axes={'input': {0: 'batch'}, 'logits': {0: 'batch'}}, dynamo=False)
+    onnx.checker.check_model(path)
+    session = ort.InferenceSession(path, providers=['CPUExecutionProvider'])
+    x = torch.randn(4, 3, height, 100)
+    with torch.no_grad():
+        reference = model(x).numpy()
+    result = session.run(['logits'], {'input': x.numpy()})[0]
+    np.testing.assert_allclose(result, reference, rtol=1e-4, atol=1e-4)
+    print(path, 'verified')
+
+For a custom model release, update the version in app.js and sw.js together so existing installations refresh cached weights. Test real positions again.

@@ -1,3 +1,4 @@
+import {readPosition} from './scan.js';
 import {MoveTracker} from './tracking.js';
 import {Chess, DEFAULT_POSITION, validateFen} from './chess.js';
 
@@ -11,6 +12,7 @@ const side=t=>t==='w'?'White':'Black';
 const colors=['#67f88c','#ffce57','#72c9ff'];
 const puzzle='rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2';
 const canvas=$('arrows'), ctx=canvas.getContext('2d'), editor=$('editor');
+let review=null,scanJob=null;
 let game=new Chess(), draft, setup=false, selected=-1, pending=null, brush='K';
 let active=false, rows=[], focus=-1, engine=null, watchdog, busy=false, status='', failed=false;
 let frame;
@@ -118,11 +120,16 @@ function redraw(){
   $('ep').value=draft.ep;
   $('fen').value=setup?draftFen():game.fen();
   error();
+  if(review)renderReview();
 }
 function apply(m){
   game.move(m);pending=null;selected=-1;redraw();
 }
 function clickSquare(i){
+  if(review){
+    if(brush===null){review.target=review.target===i?-1:i;redraw();return;}
+    correct(i,brush);return;
+  }
   if(setup){
     draft.list[i]=brush;draft.ep='-';
     const affects={e1:'KQ',e8:'kq',a1:'Q',a8:'q',h1:'K',h8:'k'};
@@ -147,7 +154,7 @@ function button(parent,label,handler){
 }
 for(let i=0;i<64;i++)squares.push(button('squares','',()=>clickSquare(i)));
 for(const p of 'KQRBNPkqrbnp'){
-  const b=button('tray','',()=>{brush=p;redraw();});
+  const b=button('tray','',()=>pickBrush(p));
   b.dataset.piece=p;b.setAttribute('aria-label',pieceName(p));
   const cv=document.createElement('canvas');cv.width=cv.height=100;
   drawPiece(cv.getContext('2d'),p,0,0,100); b.appendChild(cv);
@@ -165,7 +172,7 @@ for(const right of 'KQkq'){
 $('ep').add(new Option('None','-'));
 for(const rank of '36')for(const f of files)$('ep').add(new Option(f+rank,f+rank));
 $('ep').onchange=()=>{draft.ep=$('ep').value;redraw();};
-$('erase').onclick=()=>{brush='';redraw();};
+$('erase').onclick=()=>pickBrush('');
 $('empty').onclick=()=>{draft.list.fill('');draft.rights='';draft.ep='-';brush='K';redraw();};
 for(const t of ['white','black'])$(t+'Turn').onclick=()=>{draft.turn=t[0];draft.ep='-';redraw();};
 $('takeBack').onclick=()=>{game.undo();pending=null;selected=-1;redraw();};
@@ -198,6 +205,7 @@ function openEditor(){
   editor.showModal();editor.scrollTop=0;
 }
 function cancel(){
+  clearReview();
   if(previous)game=previous;
   previous=null;editor.close();refresh();
 }
@@ -205,6 +213,7 @@ $('cancelPos').onclick=cancel;
 editor.oncancel=e=>{e.preventDefault();cancel();};
 $('position').onclick=openEditor;
 $('analyze').onclick=()=>{
+  if(review){acceptReview(false);return;}
   if(pending)return;
   const manual=setup?draftFen():game.fen();
   if($('fenBox').open && $('fen').value.trim()!==manual){
@@ -446,6 +455,7 @@ function pauseTracking(text){
 function endTracking(){
   unwatch();following=false;paused=false;
   if(trackDialog.open)trackDialog.close();
+  $('scanTools').hidden=false;
   $('trackOpen').hidden=false;
   $('tracking').hidden=true;$('compactTrack').hidden=true;
   document.body.classList.remove('following');
@@ -460,6 +470,11 @@ function available(){
     if(following)endTracking();
   }
   $('trackPanel').hidden=!mapped;
+  if(!mapped){
+    scanJob?.abort();
+    $('scanFailure').hidden=true;
+  }
+  $('trackScan').disabled=!mapped||!draft?.turn;
 }
 window.addEventListener('boardview',available);
 function chooseReference(initial){
@@ -563,6 +578,8 @@ $('trackBegin').onclick=()=>{
   auto=$('autoAnalyze').checked;
   firstIssue='';$('trackPause').disabled=false;
   following=true;paused=false;
+  $('scanTools').hidden=true;
+  $('scanFailure').hidden=true;
   $('trackOpen').hidden=true;
   $('tracking').hidden=false;$('compactTrack').hidden=false;
   $('trackPause').textContent='Pause';
@@ -578,4 +595,128 @@ $('trackBegin').onclick=()=>{
   log('Tracking started · '+(auto?'suggestions on':'suggestions off'));
   window.scrollTo(0,0);
 };
-reset(game);refresh();available();log('Move tracking ready · chess.js 1.4.0.');
+
+
+// Position scan is a draft until the user selects a side and approves it.
+// A scan never overwrites the current game on error or cancellation.
+function comparePhoto(on){
+  editor.classList.toggle('photoMode',on);
+  $('scannedPhoto').hidden=!on;
+  $('showPhoto').setAttribute('aria-pressed',String(on));
+  $('showPieces').setAttribute('aria-pressed',String(!on));
+}
+function clearReview(){
+  if(!review)return;
+  review=null;
+  comparePhoto(false);
+  $('scannedPhoto').getContext('2d').clearRect(0,0,512,512);
+  editor.classList.remove('reviewing');
+  for(const id of ['scanTabs','scanCount','undoCorrection','trackScan'])$(id).hidden=true;
+  $('posTitle').textContent='Enter position';
+  $('analyze').textContent='Analyze position';
+  for(const sq of squares)sq.className='';
+  brush='K';
+}
+function renderReview(){
+  const {confidence,target,changed}=review;
+  let uncertain=0;
+  const kings=['K','k'].map(p=>draft.list.filter(q=>q===p).length);
+  squares.forEach((sq,i)=>{
+    const p=draft.list[i];
+    const suspicious=(confidence[i]<.85&&!changed.has(i))||
+      (p==='K'&&kings[0]!==1)||(p==='k'&&kings[1]!==1)||
+      (p.toLowerCase()==='p'&&(i<8||i>=56));
+    if(suspicious)uncertain++;
+    sq.className=i===target?'inspect':suspicious?'uncertain':changed.has(i)?'corrected':'';
+  });
+  const pieces=draft.list.filter(Boolean).length;
+  $('scanCount').textContent=pieces+' pieces · '+(uncertain?uncertain+' amber to check':'Check every square')+
+    (kings.some(k=>k!==1)?' · Need one king per side':'');
+  const msg=target>=0?coord(target)+' · '+pieceName(draft.list[target])+
+    (changed.has(target)?' · edited':' · '+Math.round(confidence[target]*100)+'% model score')+'. Choose a piece or Erase.':
+    brush!==null?(brush?'Tap a square to place a '+pieceName(brush)+'.':'Tap a square to clear it.'):
+    'Tap a square to correct it.'+(!draft.turn?' Choose who moves.':'');
+  $('editMessage').textContent=msg;
+  $('undoCorrection').disabled=!review.stack.length;
+  $('erase').setAttribute('aria-pressed',String(brush===''));
+  $('analyze').disabled=!draft.turn;
+  $('trackScan').disabled=!draft.turn||!board.projection();
+}
+function correct(i,piece){
+  review.stack.push({i,p:draft.list[i],ep:draft.ep,rights:draft.rights,changed:review.changed.has(i)});
+  draft.list[i]=piece;
+  const lost={e1:'KQ',e8:'kq',a1:'Q',a8:'q',h1:'K',h8:'k'};
+  draft.rights=[...draft.rights].filter(c=>!lost[coord(i)]?.includes(c)).join('');
+  draft.ep='-';
+  review.changed.add(i);review.target=-1;brush=null;
+  comparePhoto(false);redraw();
+}
+function pickBrush(p){
+  if(review&&review.target>=0){correct(review.target,p);return;}
+  brush=review&&brush===p?null:p;redraw();
+}
+$('undoCorrection').onclick=()=>{
+  const entry=review?.stack.pop();
+  if(!entry)return;
+  draft.list[entry.i]=entry.p;draft.rights=entry.rights;draft.ep=entry.ep;
+  if(!entry.changed)review.changed.delete(entry.i);
+  review.target=-1;brush=null;comparePhoto(false);redraw();
+};
+$('showPhoto').onclick=()=>comparePhoto(true);
+$('showPieces').onclick=()=>comparePhoto(false);
+function reviewScan({list,confidence,photo}){
+  previous=copyGame(game);
+  setup=true;pending=null;selected=-1;brush=null;
+  draft={list,turn:'',rights:'',ep:'-'};
+  review={confidence,target:-1,stack:[],changed:new Set()};
+  $('scannedPhoto').getContext('2d').putImageData(new ImageData(photo,512,512),0,0);
+  editor.classList.add('reviewing');
+  for(const id of ['scanTabs','scanCount','undoCorrection','trackScan'])$(id).hidden=false;
+  $('rights').open=false;$('fenBox').open=false;
+  $('posTitle').textContent='Review scan';
+  $('analyze').textContent='Analyze';
+  comparePhoto(false);redraw();editor.showModal();editor.scrollTop=0;
+}
+function acceptReview(track){
+  if(!review||!draft.turn)return;
+  let checked;
+  try {checked=parse(draftFen());}
+  catch(e){error(e.message);return;}
+  if(track&&(checked.isStalemate()||checked.isCheckmate()||checked.isInsufficientMaterial())){
+    error('The position has ended. Tap Analyze to review the result.');return;
+  }
+  clearReview();previous=null;reset(checked);editor.close();window.scrollTo(0,0);
+  if(track){
+    clearHints();openTracking(false);
+    if(trackDialog.open)chooseReference(false);
+  } else run();
+}
+$('trackScan').onclick=()=>acceptReview(true);
+const scanDialog=$('scanProgress');
+$('scanCancel').onclick=()=>scanJob?.abort();
+scanDialog.oncancel=e=>{e.preventDefault();scanJob?.abort();};
+$('scanOpen').onclick=async()=>{
+  if(scanJob||following||!board.projection())return;
+  const start=performance.now();
+  scanJob=new AbortController();
+  $('scanFailure').hidden=true;
+  clearHints();
+  scanDialog.showModal();
+  try{
+    const result=await readPosition(board,(msg,n)=>{
+      $('scanStage').textContent=msg;$('scanPercent').value=n;
+    },scanJob.signal);
+    if(scanJob.signal.aborted||!board.projection())return;
+    scanDialog.close();
+    reviewScan(result);
+    log('Scan ready · 64 squares · '+((performance.now()-start)/1000).toFixed(1)+' s including stabilization.');
+  } catch(e){
+    if(e.name==='AbortError'){log('Scan cancelled.');return;}
+    const message='Scan failed. '+e.message+' Check Diagnostics → Check offline files.';
+    log(message,true);$('scanFailure').textContent=message;$('scanFailure').hidden=false;
+  } finally {
+    if(scanDialog.open)scanDialog.close();
+    scanJob=null;
+  }
+};
+reset(game);refresh();available();log('Tracking and photo scan ready · chess.js 1.4.0.');

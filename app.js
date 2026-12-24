@@ -5,7 +5,7 @@
   const video = $('video');
   const source = $('source');
   const quality = $('quality');
-  const VERSION = '4.0.0';
+  const VERSION = '5.0.0';
   const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const web = location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext);
   const journal = [];
@@ -88,14 +88,14 @@
   };
 
   if (typeof createBoardCamera !== 'function') {
-    $('boot').textContent = 'Missing board.js. Check that all Phase 2 files are uploaded together, then refresh.';
+    $('boot').textContent = 'Missing board.js. Check that all Phase 5 files are uploaded together, then refresh.';
     return;
   }
   const board = createBoardCamera(video, log);
   window.knightline = { board, log };
   window.addEventListener('load', () => {
     if (!$('position') || !$('position').disabled) return;
-    const msg = 'Analysis failed to load. Check tracking.js, analysis.js and chess.js on GitHub, then reload.';
+    const msg = 'Analysis failed to load. Check scan.js, tracking.js, analysis.js and chess.js on GitHub, then reload.';
     $('position').querySelector('span').textContent = 'Analysis unavailable';
     $('analysisNote').hidden = false;
     $('analysisNote').textContent = msg;
@@ -418,7 +418,7 @@
     if (ready()) return sw.controller;
     return new Promise((resolve, reject) => {
       const candidate = registration.installing || registration.waiting || registration.active;
-      const timeout = setTimeout(() => finish(new Error('Offline startup timed out.')), 90000);
+      const timeout = setTimeout(() => finish(new Error('Offline startup timed out.')), 180000);
       function finish(error) {
         clearTimeout(timeout);
         sw.removeEventListener('controllerchange', check);
@@ -447,14 +447,14 @@
       if (!web || !window.isSecureContext || !navigator.serviceWorker) {
         throw new Error('Open the GitHub Pages HTTPS site in a browser with service workers enabled.');
       }
-      const worker = await deadline(control(), 95000, 'Service worker registration timed out.');
+      const worker = await deadline(control(), 185000, 'Service worker registration timed out.');
       const channel = new MessageChannel();
       let result;
       try {
         result = await deadline(new Promise(resolve => {
           channel.port1.onmessage = event => resolve(event.data);
           worker.postMessage({type:'verify'}, [channel.port2]);
-        }), 75000, 'Offline verification timed out.');
+        }), 180000, 'Offline verification timed out.');
       } finally { channel.port1.close(); }
       if (!result?.ok) throw new Error(result?.text || 'Missing offline files.');
       if (result.version !== VERSION) throw new Error('New version available. Reopen the app to finish updating.');

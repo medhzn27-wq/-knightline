@@ -24,7 +24,7 @@ function offset(a,b){
   for(let i=0;i<cells;i+=31)for(let c=0;c<3;c++)d[c].push(b[i*3+c]-a[i*3+c]);
   return d.map(median);
 }
-function moving(a,b){
+export function moving(a,b){
   const [r,g,t]=offset(a,b);
   if(Math.max(Math.abs(r),Math.abs(g),Math.abs(t))>10)return true;
   for(let i=0;i<64;i++){

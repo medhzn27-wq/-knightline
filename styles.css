@@ -334,3 +334,37 @@ body:has(#trackingSetup[open]){overflow:hidden}
 #trackingSetup .tabs button[aria-pressed=true] {color:var(--lime);border-color:#82ac60;background:#32402c}
 #trackPromo button {text-transform:capitalize}
 #trackPanel[hidden] {display:none}
+
+/* On-demand photo scan and review */
+#scanTools {display:flex;gap:8px}
+#scanOpen,#scanTools #trackOpen {flex:1;font-size:.92rem;border-radius:14px;min-height:50px;gap:6px}
+#scanOpen {background:var(--lime);color:#121c10;font-weight:680}
+#scanTools #trackOpen {background:#263227;color:#d8efca;border:1px solid #445a42}
+#scanFailure {margin-top:8px}
+#scanProgress {width:min(380px,92vw);padding:22px}
+#scanStage {color:var(--muted);font-size:.93rem;margin:10px 0 14px;min-height:2.7em}
+#scanPercent {display:block;width:100%;height:9px;accent-color:var(--lime);border:none;border-radius:7px;overflow:hidden}
+#scanPercent::-webkit-progress-bar {background:#343f35}
+#scanPercent::-webkit-progress-value {background:var(--lime)}
+#scanCancel {background:#303a31;margin-top:20px;width:100%}
+#scannedPhoto {position:absolute;inset:0;width:100%;height:100%;background:#101311}
+#editor.reviewing #editBoard {width:min(100%,39svh)}
+#editor.reviewing #manualModes,#editor.reviewing #resets,#editor.reviewing #empty,
+#editor.reviewing .manualTip,#editor.reviewing #fenBox {display:none}
+#editor.reviewing #squares button.uncertain {box-shadow:inset 0 0 0 3px #ffb434,inset 0 0 0 4px #603711}
+#editor.reviewing #squares button.inspect {box-shadow:inset 0 0 0 3px #7dffff,inset 0 0 0 5px #0d5347}
+#editor.reviewing #squares button.corrected {box-shadow:inset 0 0 0 2px #b3fa62}
+#editor.reviewing.photoMode #squares button:not(.inspect) {box-shadow:none}
+#scanCount {margin-top:8px;color:#ffda93;font-size:.8rem}
+#editor.reviewing #editMessage {margin:4px 0 8px;font-size:.83rem}
+#reviewActions {display:flex;gap:8px}
+#editor.reviewing #reviewActions button {flex:1;font-size:.93rem;background:var(--lime);color:#14200e}
+#editor.reviewing #reviewActions #trackScan {background:#303e2e;color:var(--lime)}
+#editor.reviewing #reviewActions button:disabled {opacity:.46;cursor:default}
+#editor.reviewing #runBar {padding-top:8px}
+#editor.reviewing #tray button {min-height:39px}
+#editor.reviewing #rights summary {padding-block:9px}
+#editor.reviewing .tabs button {min-height:42px}
+#editor.reviewing #rights::after {content:'Only enable rights you know from the game.';display:block;color:var(--muted);font-size:.79rem;padding-bottom:7px}
+#editor.reviewing #rights:not([open])::after {display:none}
+@media(max-width:355px){#scanOpen,#scanTools #trackOpen {font-size:.82rem}}

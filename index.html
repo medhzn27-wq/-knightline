@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101311">
-  <meta name="description" content="Track practice moves on a fixed chessboard with offline camera analysis.">
+  <meta name="description" content="Scan a chessboard, check the position and study it offline.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -82,7 +82,11 @@
           <div id="calInfo"><span id="visionStatus" role="status"></span><button id="clear" hidden>Forget</button></div>
         </section>
         <section id="trackPanel" hidden aria-label="Move tracking">
-          <button id="trackOpen"><svg viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4"/><path d="m8 16 8-8m-6 0h6v6"/></svg>Track moves</button>
+          <div id="scanTools">
+            <button id="scanOpen"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5M8 20H3v-4M2 12h20"/><path d="M8 8h8M8 16h8" opacity=".55"/></svg>Scan position</button>
+            <button id="trackOpen"><svg viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4"/><path d="m8 16 8-8m-6 0h6v6"/></svg>Track moves</button>
+          </div>
+          <div id="scanFailure" class="notice" hidden role="alert"></div>
           <div id="tracking" hidden>
             <div class="trackTop"><i></i><strong id="trackTitle"></strong><button id="trackEnd">End</button></div>
             <p id="trackStatus" role="status"></p>
@@ -131,6 +135,12 @@
       </div>
     </div>
   </main>
+  <dialog id="scanProgress" aria-labelledby="scanHeading">
+    <h2 id="scanHeading">Scanning board</h2>
+    <p id="scanStage" role="status"></p>
+    <progress id="scanPercent" max="100" value="1"></progress>
+    <button id="scanCancel">Cancel scan</button>
+  </dialog>
   <dialog id="trackingSetup" aria-labelledby="trackHeading">
     <div class="dialog-head"><h2 id="trackHeading">Track moves</h2><button id="trackCancel" class="icon-button" aria-label="Cancel tracking setup"><svg><use href="#i-close"/></svg></button></div>
     <div class="editBody">
@@ -145,13 +155,15 @@
   <dialog id="editor" aria-labelledby="posTitle">
     <div class="dialog-head"><h2 id="posTitle">Enter position</h2><button id="cancelPos" class="icon-button" aria-label="Close editor"><svg><use href="#i-close"/></svg></button></div>
     <div class="editBody">
-      <div class="tabs"><button id="playMode">Play moves</button><button id="setupMode">Place pieces</button></div>
-      <div id="editBoard"><canvas width="800" height="800" id="manual"></canvas><div id="squares"></div></div>
+      <div class="tabs" id="scanTabs" hidden><button id="showPieces" aria-pressed="true">Pieces</button><button id="showPhoto" aria-pressed="false">Photo</button></div>
+      <div class="tabs" id="manualModes"><button id="playMode">Play moves</button><button id="setupMode">Place pieces</button></div>
+      <div id="editBoard"><canvas width="800" height="800" id="manual"></canvas><canvas id="scannedPhoto" width="512" height="512" hidden aria-label="Captured board, White at bottom"></canvas><div id="squares"></div></div>
+      <div id="scanCount" hidden></div>
       <div id="editMessage" role="status"></div>
       <div id="choices" hidden></div>
       <section id="placePanel" hidden>
         <div id="tray"></div>
-        <div class="tabs"><button id="erase">Erase</button><button id="empty">Clear board</button></div>
+        <div class="tabs"><button id="erase">Erase</button><button id="empty">Clear board</button><button id="undoCorrection" hidden>Undo correction</button></div>
         <div class="tabs"><button id="whiteTurn">White to move</button><button id="blackTurn">Black to move</button></div>
         <details id="rights"><summary>Castling and en passant</summary>
           <div id="rightsList"></div>
@@ -165,7 +177,7 @@
       </details>
       <p class="manualTip">Match the physical board before analyzing. Use Track moves after calibration to follow the physical board.</p>
     </div>
-    <div id="runBar"><div id="editorError" hidden role="alert"></div><button id="analyze" class="primary">Analyze position</button></div>
+    <div id="runBar"><div id="editorError" hidden role="alert"></div><div id="reviewActions"><button id="trackScan" hidden>Use &amp; track</button><button id="analyze" class="primary">Analyze position</button></div></div>
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <form method="dialog" class="dialog-head">
@@ -174,6 +186,10 @@
     </form>
     <div class="instructions">
       <p id="readiness"></p>
+      <h3>Scan any position</h3>
+      <p>Calibrate, place the pieces and tap <b>Scan position</b>. Remove your hands. The two classifiers run locally on one still image. Use Photo to compare and Pieces to correct. Check every piece, especially amber squares. The score for each square is a model estimate, not a guarantee.</p>
+      <p>Tap a square, then choose a piece or Erase. Choose whose turn it is. Castling and en passant start off because a photo cannot tell the move history. Set known rights before analyzing or tracking.</p>
+      <p>Use diffuse light and a clear view of the whole playing area. If the tops of pieces look alike, try a slight tilt from White’s side, then recalibrate. Avoid strong tilt that hides pieces.</p>
       <h3>Track a practice game</h3>
       <p>Start the camera, calibrate and tap <b>Track moves</b>. Match the diagram, tap Start tracking and wait for Ready. Move one piece at a time, then clear your hand. Wait for the move to appear before continuing. For castling, move the king first and finish both pieces. For promotion, replace the pawn and choose its new piece on screen.</p>
       <p>Pause before moving the stand. Resume only with the board matching the diagram. Undo retracts the last recorded move and pauses. Correct opens manual editing and ends tracking. After correcting, analyze the position and restart tracking with Current position.</p>
@@ -181,7 +197,7 @@
       <h3>Analyze a training position</h3>
       <p>Tap <b>Analyze a position</b>. Move pieces with two taps, or use Place pieces and select a side. You can also paste a six-field FEN and tap Load FEN. For a camera-free test choose Try mate in 1.</p>
       <p>Tap <b>Analyze position</b> for up to three legal moves. Green is best. Tap a row to isolate its arrow, then tap again to restore all. Scores are from White’s perspective. A positive score favors White. +M1 means White can mate in one, −M1 means Black can.</p>
-      <p>Start the camera and calibrate for arrows over your board. Switch to Camera for the original view. Outside tracking mode, enter each move manually. The camera cannot identify an arbitrary starting position. Use for practice and post-game review where assistance is allowed.</p>
+      <p>Start the camera and calibrate for arrows over your board. Switch to Camera for the original view. Outside tracking mode, enter each move manually. Use Scan position to enter an existing setup. Use for practice and post-game review where assistance is allowed.</p>
       <h3>Set the four corners</h3>
       <p>Start the camera. Tap <b>Calibrate board</b> to freeze a frame. With White closest to you, start at the near left corner (a1), then near right (h1), far right (h8) and far left (a8). Tap where the playing squares end, inside any decorative border. Hold and drag for a magnified view.</p>
       <p>Check the grid, then tap <b>Use board</b>. White appears at the bottom in Board view. Switch back to Camera to see the full scene. If the phone, lens or board moves, recalibrate. Forget deletes this app’s saved corner settings.</p>
@@ -196,7 +212,7 @@
       <p>Tap <b>Start camera</b> and allow access. Extra lenses appear under Camera after permission if your phone exposes them. System default can use a selfie camera. Quality is a target. The live strip measures the camera input. The board updates up to 8 times per second.</p>
       <p>If the phone warms up, select <b>480p · Low power</b>. If the view goes black, close other camera apps and restart the preview. For blocked access, allow the camera in your browser’s website settings.</p>
       <h3>Privacy and scope</h3>
-      <p>Phase 4 runs OpenCV.js, chess.js 1.4.0 and Stockfish 18 Lite on this phone. Only calibration settings persist locally. Reference frames stay in memory during tracking. The app requests no microphone and sends no footage. It releases the camera when you leave. Session logs include technical details and tracked moves. Review before sharing.</p><p><a href="./CREDITS.txt" target="_blank" rel="noopener">Engine source and licenses</a></p>
+      <p>Phase 5 runs OpenCV.js, chess.js, Stockfish 18 Lite and ONNX Runtime Web locally. Only calibration settings persist locally. Reference frames stay in memory during tracking. The app requests no microphone and sends no footage. It releases the camera when you leave. Session logs include technical details and tracked moves. Review before sharing.</p><p><a href="./CREDITS.txt" target="_blank" rel="noopener">Model sources and licenses</a></p>
     </div>
   </dialog>
 </body>

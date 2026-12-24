@@ -10,6 +10,7 @@ function createBoardCamera(video, log) {
   const names = ['a1','h1','h8','a8'];
   const near = ['near left','near right','far right','far left'];
   let running = false, editing = false, showBoard = false, loaded = false;
+  let snapToken=0;
   let observer=null, lastVideoTime=-1;
   let worker, timer, timeout, config, mapping, stored, signature, track, source, profile;
   let points = [], pointer, box, inverse, key = 0, painting = false;
@@ -353,6 +354,39 @@ function createBoardCamera(video, log) {
   window.addEventListener('resize',resize);
   window.addEventListener('orientationchange',()=>setTimeout(resize,300));
   return {
+    capture(done){
+      if(!running || !inverse || editing || video.readyState<2 || video.paused || track.muted)
+        throw Error('Wait for a clear camera frame.');
+      const scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
+      const width=Math.round(video.videoWidth*scale),height=Math.round(video.videoHeight*scale);
+      const tmp=document.createElement('canvas');
+      tmp.width=width;tmp.height=height;
+      const ctx=tmp.getContext('2d');
+      ctx.drawImage(video,0,0,width,height);
+      const buffer=ctx.getImageData(0,0,width,height).data.buffer;
+      tmp.width=tmp.height=1;
+      const all=[[0,0],[8,0],[8,8],[0,8]].map(([a,b])=>{
+        const [x,y]=project(a,b);return [x*width,y*height];
+      });
+      let rotation=0,maximum=-Infinity;
+      // Choose the cyclic order whose top edge is most horizontal, with
+      // the board running downwards. Preserve the calibration for labels.
+      for(let k=0;k<4;k++){
+        const [a,b,c,d]=[0,1,2,3].map(i=>all[(i+k)%4]);
+        const score=b[0]-a[0]+c[0]-d[0]+c[1]-b[1]+d[1]-a[1];
+        if(score>maximum){maximum=score;rotation=k;}
+      }
+      const corners=[0,1,2,3].flatMap(i=>all[(rotation+i)%4]);
+      const token=++snapToken,w=worker;
+      function handler({data}){
+        if(data.type!=='snapshot'||data.token!==token)return;
+        w.removeEventListener('message',handler);
+        if(data.id===key)done(data);
+      }
+      w.addEventListener('message',handler);
+      w.postMessage({type:'scan',token,id:key,buffer,width,height,rotation,corners},[buffer]);
+      return ()=>w.removeEventListener('message',handler);
+    },
     // File/rank grid units to normalized coordinates of the original camera image.
     follow(callback){
       observer=callback;
