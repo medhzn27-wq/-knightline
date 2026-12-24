@@ -1,68 +1,74 @@
-KNIGHTLINE   /   PHASE 1   /   v1.0.0
-Board camera for iPhone and Android
+KNIGHTLINE   /   PHASE 2   /   v2.0.0
+Four-corner calibration and a live 8 × 8 board
 
-This release opens a local camera preview, runs offline after setup and displays technical logs. Calibration, chess analysis, tracking and piece recognition are outside Phase 1. No build step, API key or backend is needed.
+This complete version includes the Phase 1 camera. No build step, API account or backend is needed. It straightens the playing surface and assigns square coordinates. Chess analysis, move suggestions, automatic tracking, hand filtering and piece recognition are outside this release.
 
-PUBLISH FROM YOUR PHONE
+INSTALL OR UPDATE FROM YOUR PHONE
 
-1. Save the ZIP in Files. On iPhone, tap the ZIP to extract it. On Android, use Extract. Open the extracted folder. You should see these nine files together.
+1. Save the ZIP to Files. Tap the ZIP to extract it. Open the new folder and confirm that all 13 files are together.
 
-   index.html
-   app.js
-   styles.css
-   sw.js
-   manifest.webmanifest
-   icon-192.png
-   icon-512.png
-   viewfinder.svg
-   SETUP.txt
+   index.html            app.js             styles.css
+   sw.js                 board.js           vision-worker.js
+   opencv.js             manifest.webmanifest
+   icon-192.png          icon-512.png       viewfinder.svg
+   OPENCV-LICENSE.txt    SETUP.txt
 
-2. Open https://github.com/new in your phone browser and sign in. Create a public repository named knightline. Enable Add README so the default branch exists. The steps below assume the branch is called main. Use your actual branch name if it differs. Only upload the provided files. A public repository and its website can be viewed by anyone.
+2. Use your existing GitHub repository. If this is a first install, create a repository at https://github.com/new with Add README enabled. GitHub Free requires a public repository for Pages. Only publish these files if you want the site and source to be public. They contain no personal calibration data. Leave the repository private if you prefer to keep the files private and use a suitable private HTTPS host.
 
-3. In the repository's Code tab choose Add file → Upload files → choose your files. Use Browse or Choose Files to open the extracted folder. Select all nine files and commit the changes to the default branch. If multiple selection is unavailable, repeat the upload for the remaining files. If controls are hidden, request the desktop site in the browser menu.
+3. In the repository Code tab, choose the menu next to Code → Upload files, or Add file → Upload files. In your phone's file browser select the 13 extracted files together. Commit directly to main (or your Pages branch). Keep the filenames unchanged and replace the files with matching names. The list at the top level should include index.html, app.js and opencv.js together. Avoid a nested folder, a ZIP-only upload or duplicates such as app (1).js. The GitHub README may remain.
 
-   Check the main file list. You should see index.html beside the GitHub README. Upload the contents of the folder, without a surrounding folder or ZIP. Keep the original case and extensions.
+4. Go to the repository's Settings → Pages. If Pages was configured before, keep that source. For a first setup select Deploy from a branch, main and /(root), then Save. Use the repository's actual branch name. If a menu is missing, try Request Desktop Website. In Actions check that the latest Pages deployment succeeds. Open Visit site from Settings → Pages. This gives the exact HTTPS URL, including any leading hyphen in the repository name. A 404 can mean a deployment is pending, disabled or failed. Verify the source, branch and top-level index.html. Do not open the HTML file in Files.
 
-4. Open this repository's Settings → Pages. Under Build and deployment choose Deploy from a branch. Pick main and /(root), then Save. If you cannot find Settings, check the repository's overflow menu. Wait for the deployment to finish. Refresh Pages and tap Visit site. Publishing can take several minutes.
+5. On iPhone open the published site in Safari. Use Share → Add to Home Screen → Open as Web App if shown → Add. On Android open the Chrome menu and choose Install or Add to Home screen. If already installed, keep your Home Screen icon.
 
-5. Open that HTTPS link directly in Safari or Chrome. A file preview or GitHub's source view is the wrong place to test the camera. Check for the lime knight symbol. Tap the question mark for in-app setup instructions.
+6. Open the Home Screen app online. Wait for Offline ready. The first download includes roughly 10 MB of OpenCV. Open Diagnostics and look for Knightline 2.0.0 and 10 verified app files. The service worker is installed separately. SETUP.txt and the license are not needed at runtime.
 
-INSTALL AND TEST
+   If the app still reports 1.0.0 or seven files, allow time for the new deployment to finish. Open the site online, close all Knightline windows and restart the app online. A first visit may still display the old version while the browser installs the update. Retry Diagnostics → Check offline files if needed. Check that board.js, vision-worker.js and opencv.js uploaded correctly.
 
-1. On iPhone in Safari, open Share → Add to Home Screen. Turn on Open as Web App if shown, then tap Add. On Android in Chrome, use the menu and look for Install, Install and create shortcut, or Add to Home screen.
+CALIBRATE
 
-2. While still online, open Knightline from the new Home Screen icon. Wait for Offline ready. Tap Diagnostics. The log should report seven verified app files. The service worker is installed separately by the browser. This text guide is separate from the in-app help.
+1. Stabilize the stand with the rear lens above the center of the board. Use soft light, the standard lens and the 720p profile. Leave a little margin around the playing area. You can calibrate with no pieces on the board to keep the corners unobstructed.
 
-3. Fix the phone above the board with the lens pointing straight down. In the app, leave Rear camera and 720p · Balanced selected. Tap Start camera and allow camera access. Confirm that you see the board through the back lens, with a small margin on all sides. Move a piece and check that the image follows for at least 15 seconds. No moves or arrows are expected yet.
+2. Tap Start camera and allow camera access. In the regular camera view tap Calibrate board. The picture freezes while you mark the corners. If the phone or board shifts, cancel and start again.
 
-4. Confirm Live and a nonzero frame size. A frame rate may appear after two seconds. A leading ~ means the browser reported a configured rate instead of frame counts. Your camera may return a different resolution from the target. Expand and exit the view using the corner icon. Rotate the phone if useful. The app preserves the full frame, so black bars are normal.
+3. Locate White's side. Tap the extreme outside vertices of the PLAYING SQUARES. Exclude the frame and printed notation. Hold and drag to see the magnifier, then release to place a point. From White's perspective, follow this order.
 
-5. Choose 480p · Low power and check that the preview restarts. Tap Stop camera. Confirm Standby returns. Restart, leave the app and come back. The camera should be released. Tap Start camera to resume.
+   a1   bottom left, dark square
+   h1   bottom right, light square
+   h8   top right, dark square
+   a8   top left, light square
 
-6. After Offline ready appears in the installed app, close it completely. Disable Wi-Fi and mobile data. Reopen the same Home Screen icon and tap Start camera. Confirm the board is live again without a connection. Restore your connectivity.
+   If White is elsewhere on screen, follow the square names. A convex but rotated sequence can pass validation with incorrect labels. Check the orientation yourself.
 
-PASS
-The installed app reopens offline, displays the rear camera, keeps the full board visible, and can stop and restart. Report your result and the frame size before Phase 2.
+4. Inspect the lime grid. The internal lines should follow all eight ranks and files. Undo removes the last tap. Use board accepts the result and resumes live processing. The board updates up to 8 times per second, or 5 in Low power. The live strip measures camera input, which may be faster.
 
-FIXES
+5. Tap Camera or Board to change views. The grid button toggles coordinates and lines. The expand icon enlarges the current view. Recalibrate if the alignment drifts. Forget erases the saved calibration. Calibration is kept in local browser storage for the most recent setup. Storage cleanup, a new lens, a change of resolution, profile, orientation or a changed camera label can require another calibration. The app cannot detect all physical movement of the board or stand.
 
-• Site missing or 404 — Check the Pages branch and root folder. Verify that index.html appears at the top level. Check deployment status in GitHub Actions. Allow up to ten minutes for publishing.
-• Missing styles, art or offline files — Match the nine filenames exactly. Avoid duplicates such as app (1).js. After fixing the repository, reopen the published site online. Use Diagnostics → Check offline files.
-• Permission denied — Check camera access in the browser's site settings and phone settings. Open the HTTPS address directly. Close other camera apps and retry.
-• Wrong or distorted view — Select Camera after allowing access. Try the standard back lens if offered. System default can show the selfie camera. Avoid an ultra-wide lens when possible. Raise the stand and center the physical lens over the board.
-• Glare or blur — Clean the lens. Use diffuse light from both sides and avoid reflections from overhead lights. Wait for focus and exposure to settle.
-• Phone heats up — Use 480p · Low power and lower screen brightness. Stop the camera between sessions.
-• Screen turns off — The app requests a screen wake lock during preview. Your phone can decline it. Check Diagnostics and keep the app in the foreground.
-• Offline launch fails later — Browser or phone storage cleanup can remove cached files. Open the Home Screen app online, let it finish checking its files, then repeat the offline test.
-• Need help — Open Diagnostics → Copy log. Paste the log and state your phone model, browser and which step failed. No board photo is needed.
+CHECKPOINT TEST
 
-PRIVACY
+• Verify that a1 is at bottom left in Board view and h8 at top right. A dark a1 alone cannot distinguish a 180-degree rotation. Check a known piece or marker.
+• Move a piece from e2 to e4. Verify its base lines up with both labeled squares and that the picture updates. No arrows or automatic move text are expected.
+• Toggle the grid, switch to Camera and back, and expand the board. Check all four edges for clipping.
+• Stop and start with the same settings. Expect the board to return automatically unless storage or the camera details changed.
+• After Offline ready, close the installed app and turn off Wi-Fi and mobile data. Reopen from the same Home Screen icon, tap Start camera and verify Board view still works. Restore connectivity.
+• If a step fails, open Diagnostics → Copy log. Include the phone model, camera quality and failed step. No board photo is needed for the log.
 
-GitHub Pages serves static files. Camera video stays on the phone. The app does not request audio, record video, upload frames or use analytics. Logs are held in memory for this session. Copy log only places text on your clipboard.
+TROUBLESHOOTING
 
-OFFICIAL REFERENCES
+Curved grid lines or misplaced center squares — A perspective transform assumes a flat board and straight lines. Avoid an ultra-wide lens. Raise the phone, center the lens and recalibrate. Keep the board flat.
 
-https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository
-https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios
-https://support.google.com/chrome/answer/9658361
+Pieces leaning sideways — The correction maps the board surface. Tall pieces still show perspective. Judge position by the base. Move closer to a true overhead view.
+
+Shadows, glare or blur — Use diffuse light from two sides. Clean the lens. Wait for focus and exposure to settle before tapping Calibrate board.
+
+Phone getting warm — Select 480p and recalibrate. Switch to Camera to suspend the warp or Stop camera to release camera and worker resources. Your browser may decline the screen wake lock.
+
+Blocked camera — Open the HTTPS address in Safari or Chrome, allow camera access in the browser and phone settings, and close other camera apps. System default may use a selfie lens. Select a back camera after granting permission.
+
+PRIVACY AND SOFTWARE
+
+Frames, the temporary calibration image and the perspective transform are processed on the phone. No microphone, uploads or analytics. Only the four normalized points and camera setup details are saved locally. GitHub Pages hosts static files. Anyone who can reach a public site can download its code. Publishing the site does not give visitors access to your phone's camera.
+
+This package includes the unmodified OpenCV.js 4.10.0 browser build with embedded WebAssembly. See OPENCV-LICENSE.txt.
+https://docs.opencv.org/4.10.0/opencv.js
+SHA-256 e9aa95159522347410aba2321a72b19a71764de737b29030a341439ab60ea724

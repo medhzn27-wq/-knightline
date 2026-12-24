@@ -5,7 +5,7 @@
   const video = $('video');
   const source = $('source');
   const quality = $('quality');
-  const VERSION = '1.0.0';
+  const VERSION = '2.0.0';
   const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const web = location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext);
   const journal = [];
@@ -87,6 +87,11 @@
     high: [1920, 1080, 30]
   };
 
+  if (typeof createBoardCamera !== 'function') {
+    $('boot').textContent = 'Missing board.js. Check that all Phase 2 files are uploaded together, then refresh.';
+    return;
+  }
+  const board = createBoardCamera(video, log);
   function drawMode(next, hint = 'Keep all four corners in view.') {
     mode = next;
     document.body.dataset.mode = mode;
@@ -100,6 +105,8 @@
     $('hint').textContent = hint;
     quality.disabled = pending;
     source.disabled = pending;
+    if (active) board.start(current.getVideoTracks()[0], source.value, quality.value);
+
   }
 
   function expand(on) {
@@ -112,7 +119,7 @@
   }
   $('expand').addEventListener('click', () => expand(!document.body.classList.contains('expanded')));
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape') expand(false);
+    if (event.key === 'Escape' && !document.body.classList.contains('calibrating')) expand(false);
   });
 
   function stopTracks(stream) {
@@ -127,6 +134,7 @@
     clearTimeout(secondsWaiting);
     const old = current;
     current = null;
+    board.stop();
     video.pause();
     video.srcObject = null;
     stopTracks(old);
@@ -400,7 +408,7 @@
     if (ready()) return sw.controller;
     return new Promise((resolve, reject) => {
       const candidate = registration.installing || registration.waiting || registration.active;
-      const timeout = setTimeout(() => finish(new Error('Offline startup timed out.')), 20000);
+      const timeout = setTimeout(() => finish(new Error('Offline startup timed out.')), 90000);
       function finish(error) {
         clearTimeout(timeout);
         sw.removeEventListener('controllerchange', check);
@@ -429,14 +437,14 @@
       if (!web || !window.isSecureContext || !navigator.serviceWorker) {
         throw new Error('Open the GitHub Pages HTTPS site in a browser with service workers enabled.');
       }
-      const worker = await deadline(control(), 25000, 'Service worker registration timed out.');
+      const worker = await deadline(control(), 95000, 'Service worker registration timed out.');
       const channel = new MessageChannel();
       let result;
       try {
         result = await deadline(new Promise(resolve => {
           channel.port1.onmessage = event => resolve(event.data);
           worker.postMessage({type:'verify'}, [channel.port2]);
-        }), 15000, 'Offline verification timed out.');
+        }), 75000, 'Offline verification timed out.');
       } finally { channel.port1.close(); }
       if (!result?.ok) throw new Error(result?.text || 'Missing offline files.');
       if (result.version !== VERSION) throw new Error('New version available. Reopen the app to finish updating.');
