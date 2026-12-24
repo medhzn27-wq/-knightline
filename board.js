@@ -78,6 +78,7 @@ function createBoardCamera(video, log) {
     $('warped').setAttribute('aria-pressed',String(on));
     $('grid').disabled=!on;
     clearTimeout(timer);
+    window.dispatchEvent(new Event("boardview"));
     if(on && !painting) sample();
   }
   function resetJob() {
@@ -346,6 +347,10 @@ function createBoardCamera(video, log) {
   window.addEventListener('resize',resize);
   window.addEventListener('orientationchange',()=>setTimeout(resize,300));
   return {
+    // File/rank grid units to normalized coordinates of the original camera image.
+    projection(){
+      return running && inverse && !editing ? {flat:showBoard,project} : null;
+    },
     start(t,s,q){
       running=true;track=t;source=s;profile=q;
       $('vision').hidden=false;

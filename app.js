@@ -5,7 +5,7 @@
   const video = $('video');
   const source = $('source');
   const quality = $('quality');
-  const VERSION = '2.0.0';
+  const VERSION = '3.0.0';
   const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const web = location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext);
   const journal = [];
@@ -92,6 +92,15 @@
     return;
   }
   const board = createBoardCamera(video, log);
+  window.knightline = { board, log };
+  window.addEventListener('load', () => {
+    if (!$('position') || !$('position').disabled) return;
+    const msg = 'Analysis failed to load. Check analysis.js and chess.js on GitHub, then reload.';
+    $('position').querySelector('span').textContent = 'Analysis unavailable';
+    $('analysisNote').hidden = false;
+    $('analysisNote').textContent = msg;
+    log(msg, true);
+  });
   function drawMode(next, hint = 'Keep all four corners in view.') {
     mode = next;
     document.body.dataset.mode = mode;
@@ -105,6 +114,7 @@
     $('hint').textContent = hint;
     quality.disabled = pending;
     source.disabled = pending;
+    window.dispatchEvent(new Event("boardview"));
     if (active) board.start(current.getVideoTracks()[0], source.value, quality.value);
 
   }

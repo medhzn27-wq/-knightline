@@ -4,19 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101311">
-  <meta name="description" content="Frame a physical chessboard using your phone’s camera. The preview stays on this device.">
+  <meta name="description" content="Study manual chess positions offline with Stockfish and a local camera overlay.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Knightline">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; media-src 'self' blob:; worker-src 'self'; frame-src 'none'">
-  <title>Knightline · Board camera</title>
+  <title>Knightline · Chess analysis</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="stylesheet" href="./styles.css">
   <script src="./board.js" defer></script>
   <script src="./app.js" defer></script>
+  <script type="module" src="./analysis.js"></script>
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -52,6 +53,7 @@
             <div class="flag" role="status"><i></i><span id="state">Standby</span></div>
             <p id="hint">Keep all four corners in view.</p>
           </div>
+          <canvas id="arrows" hidden aria-label="Suggested moves"></canvas>
         </div>
         <div id="steps" hidden>
           <div class="stepHead"><strong id="stepName"></strong><span id="stepsDone"></span></div>
@@ -77,6 +79,13 @@
           </div>
           <button id="calibrate"><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.5"/></svg><span>Calibrate board</span></button>
           <div id="calInfo"><span id="visionStatus" role="status"></span><button id="clear" hidden>Forget</button></div>
+        </section>
+        <section id="analysis" aria-label="Manual analysis">
+          <div id="engineHead" hidden><strong id="turnLabel"></strong><span id="depthLabel"></span><button id="dismiss" aria-label="Clear analysis"><svg><use href="#i-close"/></svg></button></div>
+          <div id="suggestions"></div>
+          <p id="analysisNote" role="status" hidden></p>
+          <button id="position" disabled><svg viewBox="0 0 24 24"><path d="M3 20V4M3 20h18M7 15l5-6 4 3 5-8"/></svg><span>Loading chess…</span></button>
+          <noscript>Enable JavaScript to use Stockfish.</noscript>
         </section>
         <button id="start" type="button" class="primary" disabled><svg><use id="startIcon" href="#i-camera"/></svg><span id="action">Start camera</span></button>
         <section class="panel" aria-label="Camera controls and diagnostics">
@@ -111,13 +120,42 @@
       </div>
     </div>
   </main>
+  <dialog id="editor" aria-labelledby="posTitle">
+    <div class="dialog-head"><h2 id="posTitle">Enter position</h2><button id="cancelPos" class="icon-button" aria-label="Close editor"><svg><use href="#i-close"/></svg></button></div>
+    <div class="editBody">
+      <div class="tabs"><button id="playMode">Play moves</button><button id="setupMode">Place pieces</button></div>
+      <div id="editBoard"><canvas width="800" height="800" id="manual"></canvas><div id="squares"></div></div>
+      <div id="editMessage" role="status"></div>
+      <div id="choices" hidden></div>
+      <section id="placePanel" hidden>
+        <div id="tray"></div>
+        <div class="tabs"><button id="erase">Erase</button><button id="empty">Clear board</button></div>
+        <div class="tabs"><button id="whiteTurn">White to move</button><button id="blackTurn">Black to move</button></div>
+        <details id="rights"><summary>Castling and en passant</summary>
+          <div id="rightsList"></div>
+          <label>En passant target <select id="ep"></select></label>
+        </details>
+      </section>
+      <div id="resets"><button id="takeBack">Undo</button><button id="initial">Start position</button><button id="puzzle">Try mate in 1</button></div>
+      <details id="fenBox"><summary>Paste or copy FEN</summary>
+        <textarea id="fen" rows="3" maxlength="150" aria-label="FEN position" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <button id="loadFen">Load FEN</button>
+      </details>
+      <p class="manualTip">Match the physical board before analyzing. Update the position manually after each move.</p>
+    </div>
+    <div id="runBar"><div id="editorError" hidden role="alert"></div><button id="analyze" class="primary">Analyze position</button></div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <form method="dialog" class="dialog-head">
-      <h2 id="guideTitle">Camera setup</h2>
+      <h2 id="guideTitle">Knightline help</h2>
       <button class="icon-button" aria-label="Close help"><svg><use href="#i-close"/></svg></button>
     </form>
     <div class="instructions">
       <p id="readiness"></p>
+      <h3>Analyze a training position</h3>
+      <p>Tap <b>Analyze a position</b>. Move pieces with two taps, or use Place pieces and select a side. You can also paste a six-field FEN and tap Load FEN. For a camera-free test choose Try mate in 1.</p>
+      <p>Tap <b>Analyze position</b> for up to three legal moves. Green is best. Tap a row to isolate its arrow, then tap again to restore all. Scores are from White’s perspective. A positive score favors White. +M1 means White can mate in one, −M1 means Black can.</p>
+      <p>Start the camera and calibrate for arrows over your board. Switch to Camera for the original view. Every move is entered manually. The camera does not identify pieces or detect changes. Use for practice and post-game review where assistance is allowed.</p>
       <h3>Set the four corners</h3>
       <p>Start the camera. Tap <b>Calibrate board</b> to freeze a frame. With White closest to you, start at the near left corner (a1), then near right (h1), far right (h8) and far left (a8). Tap where the playing squares end, inside any decorative border. Hold and drag for a magnified view.</p>
       <p>Check the grid, then tap <b>Use board</b>. White appears at the bottom in Board view. Switch back to Camera to see the full scene. If the phone, lens or board moves, recalibrate. Forget deletes this app’s saved corner settings.</p>
@@ -132,7 +170,7 @@
       <p>Tap <b>Start camera</b> and allow access. Extra lenses appear under Camera after permission if your phone exposes them. System default can use a selfie camera. Quality is a target. The live strip measures the camera input. The board updates up to 8 times per second.</p>
       <p>If the phone warms up, select <b>480p · Low power</b>. If the view goes black, close other camera apps and restart the preview. For blocked access, allow the camera in your browser’s website settings.</p>
       <h3>Privacy and scope</h3>
-      <p>Phase 2 uses OpenCV.js on your phone to straighten a board. Only calibration settings persist locally. The app requests no microphone, saves no camera frames and sends no footage. It releases the camera when you leave. Copying the session log includes technical details only.</p>
+      <p>Phase 3 runs OpenCV.js, chess.js 1.4.0 and Stockfish 18 Lite on this phone. Only calibration settings persist locally. The app requests no microphone, saves no camera frames and sends no footage. It releases the camera when you leave. Copying the session log includes technical details only.</p><p><a href="./CREDITS.txt" target="_blank" rel="noopener">Engine source and licenses</a></p>
     </div>
   </dialog>
 </body>

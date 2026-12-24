@@ -1,0 +1,28 @@
+Knightline 3.0.0   /   Local chess analysis
+Third-party components, licenses and corresponding source
+
+STOCKFISH.JS 18 LITE SINGLE
+Stockfish.js 18 (c) 2026 Chess.com, LLC, by Nathan Rugg and contributors.
+Based on Stockfish (c) T. Romstad, M. Costalba, J. Kiiski, G. Linscott and other contributors. Evaluation network by Linmiao Xu (linrock).
+Distributed under GNU GPL v3. See STOCKFISH-GPL.txt for the full terms and warranty disclaimer.
+
+The unmodified stockfish-18-lite-single.js and stockfish-18-lite-single.wasm files come from npm stockfish@18.0.0. The Web Worker receives UCI text commands. No engine modifications were made.
+Corresponding source, authors, build scripts and neural network are included alongside the binary at ./Stockfish-source.zip. Keep this archive, these notices and the license with the engine when publishing the files.
+Source tag v18.0.0, commit 31a98753a5d932511693f44775da908377c24513
+https://github.com/nmrugg/stockfish.js/tree/v18.0.0
+https://github.com/nmrugg/stockfish.js/releases/tag/v18.0.0
+https://github.com/official-stockfish/Stockfish
+https://tests.stockfishchess.org/api/nn/nn-9067e33176e8.nnue
+Network SHA-256 9067e33176e8c5edb7aa8db6a3aedd012f84a1f39872e86357c6c2d0993f314d
+
+To build the engine from source, extract the source archive and follow its README.md with Node.js, make and the Emscripten toolchain described there. From the source directory run node build.js --lite --single-threaded. The source archive includes the original network in src/. The engine is supplied without warranty.
+
+CHESS.JS 1.4.0
+Jeff Hlywa and contributors. BSD-2-Clause. See CHESS-LICENSE.txt.
+Unmodified dist/esm/chess.js from npm chess.js@1.4.0.
+https://github.com/jhlywa/chess.js/tree/v1.4.0
+
+OPENCV.JS 4.10.0
+The OpenCV authors and contributors. Apache License 2.0, see OPENCV-LICENSE.txt.
+Unmodified build from https://docs.opencv.org/4.10.0/opencv.js
+https://github.com/opencv/opencv/tree/4.10.0

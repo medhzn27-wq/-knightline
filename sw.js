@@ -2,13 +2,14 @@
 
 // Bump for every deployment, including changes to HTML, icons and CSS.
 // GitHub Pages repositories under a username can share the same origin.
-const VERSION = '2.0.0';
+const VERSION = '3.0.0';
 const ROOT = self.registration.scope;
 const PREFIX = 'knightline-shell::' + ROOT + '::';
 const NAME = PREFIX + VERSION;
 const ASSETS = [
   'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png', 'viewfinder.svg', 'board.js', 'vision-worker.js', 'opencv.js'
+  'icon-192.png', 'icon-512.png', 'viewfinder.svg', 'board.js', 'vision-worker.js', 'opencv.js',
+  'analysis.js', 'chess.js', 'stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm'
 ].map(name => new URL(name, ROOT).href);
 
 async function download(url) {

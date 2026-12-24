@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Knightline Board Camera",
   "short_name": "Knightline",
-  "description": "A local camera view for physical chessboard training.",
+  "description": "Offline chess training with board calibration and manual position analysis.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
