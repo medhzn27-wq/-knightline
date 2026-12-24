@@ -1,4 +1,4 @@
-Knightline 3.0.0   /   Local chess analysis
+Knightline 4.0.0   /   Local chess analysis
 Third-party components, licenses and corresponding source
 
 STOCKFISH.JS 18 LITE SINGLE

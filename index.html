@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101311">
-  <meta name="description" content="Study manual chess positions offline with Stockfish and a local camera overlay.">
+  <meta name="description" content="Track practice moves on a fixed chessboard with offline camera analysis.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -60,6 +60,7 @@
           <p id="stepHelp" role="status"></p>
           <div class="stepActions"><button id="abandon">Cancel</button><button id="undo">Undo</button><button id="save" disabled>Use board</button></div>
         </div>
+        <div id="compactTrack" hidden></div>
         <div id="telemetry" hidden>
           <span class="flag"><i></i><span id="feedStatus" role="status">Live</span></span>
           <span id="metrics"></span>
@@ -79,6 +80,16 @@
           </div>
           <button id="calibrate"><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.5"/></svg><span>Calibrate board</span></button>
           <div id="calInfo"><span id="visionStatus" role="status"></span><button id="clear" hidden>Forget</button></div>
+        </section>
+        <section id="trackPanel" hidden aria-label="Move tracking">
+          <button id="trackOpen"><svg viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4"/><path d="m8 16 8-8m-6 0h6v6"/></svg>Track moves</button>
+          <div id="tracking" hidden>
+            <div class="trackTop"><i></i><strong id="trackTitle"></strong><button id="trackEnd">End</button></div>
+            <p id="trackStatus" role="status"></p>
+            <div id="trackPromo" hidden aria-label="Choose promotion"></div>
+            <div id="trackHistory" aria-label="Recent moves"></div>
+            <div class="trackButtons"><button id="trackPause">Pause</button><button id="trackUndo">Undo</button><button id="trackEdit">Correct</button></div>
+          </div>
         </section>
         <section id="analysis" aria-label="Manual analysis">
           <div id="engineHead" hidden><strong id="turnLabel"></strong><span id="depthLabel"></span><button id="dismiss" aria-label="Clear analysis"><svg><use href="#i-close"/></svg></button></div>
@@ -120,6 +131,17 @@
       </div>
     </div>
   </main>
+  <dialog id="trackingSetup" aria-labelledby="trackHeading">
+    <div class="dialog-head"><h2 id="trackHeading">Track moves</h2><button id="trackCancel" class="icon-button" aria-label="Cancel tracking setup"><svg><use href="#i-close"/></svg></button></div>
+    <div class="editBody">
+      <div class="tabs"><button id="useStart">Start position</button><button id="useCurrent">Current position</button></div>
+      <canvas id="referenceBoard" width="800" height="800" aria-label="Position to match on the real board"></canvas>
+      <strong id="referenceTurn"></strong>
+      <p id="referenceNote">Match this position on your board. Remove your hands and wait for Ready before moving.</p>
+      <label id="autoLabel"><input id="autoAnalyze" type="checkbox" checked>Show Stockfish suggestions</label>
+    </div>
+    <div class="trackBottom"><button class="primary" id="trackBegin">Start tracking</button></div>
+  </dialog>
   <dialog id="editor" aria-labelledby="posTitle">
     <div class="dialog-head"><h2 id="posTitle">Enter position</h2><button id="cancelPos" class="icon-button" aria-label="Close editor"><svg><use href="#i-close"/></svg></button></div>
     <div class="editBody">
@@ -141,7 +163,7 @@
         <textarea id="fen" rows="3" maxlength="150" aria-label="FEN position" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <button id="loadFen">Load FEN</button>
       </details>
-      <p class="manualTip">Match the physical board before analyzing. Update the position manually after each move.</p>
+      <p class="manualTip">Match the physical board before analyzing. Use Track moves after calibration to follow the physical board.</p>
     </div>
     <div id="runBar"><div id="editorError" hidden role="alert"></div><button id="analyze" class="primary">Analyze position</button></div>
   </dialog>
@@ -152,10 +174,14 @@
     </form>
     <div class="instructions">
       <p id="readiness"></p>
+      <h3>Track a practice game</h3>
+      <p>Start the camera, calibrate and tap <b>Track moves</b>. Match the diagram, tap Start tracking and wait for Ready. Move one piece at a time, then clear your hand. Wait for the move to appear before continuing. For castling, move the king first and finish both pieces. For promotion, replace the pawn and choose its new piece on screen.</p>
+      <p>Pause before moving the stand. Resume only with the board matching the diagram. Undo retracts the last recorded move and pauses. Correct opens manual editing and ends tracking. After correcting, analyze the position and restart tracking with Current position.</p>
+      <p>Changes covering many squares are ignored. Shadows, similar colors, a still hand or a shifted board can still cause missed or incorrect moves. Use even lighting and check the move list.</p>
       <h3>Analyze a training position</h3>
       <p>Tap <b>Analyze a position</b>. Move pieces with two taps, or use Place pieces and select a side. You can also paste a six-field FEN and tap Load FEN. For a camera-free test choose Try mate in 1.</p>
       <p>Tap <b>Analyze position</b> for up to three legal moves. Green is best. Tap a row to isolate its arrow, then tap again to restore all. Scores are from White’s perspective. A positive score favors White. +M1 means White can mate in one, −M1 means Black can.</p>
-      <p>Start the camera and calibrate for arrows over your board. Switch to Camera for the original view. Every move is entered manually. The camera does not identify pieces or detect changes. Use for practice and post-game review where assistance is allowed.</p>
+      <p>Start the camera and calibrate for arrows over your board. Switch to Camera for the original view. Outside tracking mode, enter each move manually. The camera cannot identify an arbitrary starting position. Use for practice and post-game review where assistance is allowed.</p>
       <h3>Set the four corners</h3>
       <p>Start the camera. Tap <b>Calibrate board</b> to freeze a frame. With White closest to you, start at the near left corner (a1), then near right (h1), far right (h8) and far left (a8). Tap where the playing squares end, inside any decorative border. Hold and drag for a magnified view.</p>
       <p>Check the grid, then tap <b>Use board</b>. White appears at the bottom in Board view. Switch back to Camera to see the full scene. If the phone, lens or board moves, recalibrate. Forget deletes this app’s saved corner settings.</p>
@@ -170,7 +196,7 @@
       <p>Tap <b>Start camera</b> and allow access. Extra lenses appear under Camera after permission if your phone exposes them. System default can use a selfie camera. Quality is a target. The live strip measures the camera input. The board updates up to 8 times per second.</p>
       <p>If the phone warms up, select <b>480p · Low power</b>. If the view goes black, close other camera apps and restart the preview. For blocked access, allow the camera in your browser’s website settings.</p>
       <h3>Privacy and scope</h3>
-      <p>Phase 3 runs OpenCV.js, chess.js 1.4.0 and Stockfish 18 Lite on this phone. Only calibration settings persist locally. The app requests no microphone, saves no camera frames and sends no footage. It releases the camera when you leave. Copying the session log includes technical details only.</p><p><a href="./CREDITS.txt" target="_blank" rel="noopener">Engine source and licenses</a></p>
+      <p>Phase 4 runs OpenCV.js, chess.js 1.4.0 and Stockfish 18 Lite on this phone. Only calibration settings persist locally. Reference frames stay in memory during tracking. The app requests no microphone and sends no footage. It releases the camera when you leave. Session logs include technical details and tracked moves. Review before sharing.</p><p><a href="./CREDITS.txt" target="_blank" rel="noopener">Engine source and licenses</a></p>
     </div>
   </dialog>
 </body>

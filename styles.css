@@ -292,3 +292,45 @@ body[data-mode=live] #start {height:45px;font-size:.9rem}
  #editBoard {width:min(88%,305px)}
  #editor .dialog-head,#runBar {position:static}
 }
+
+/* Phase 4 • fixed-board tracking */
+#trackOpen {display:flex;width:100%;background:var(--lime);color:#17220f;font-size:1rem;font-weight:680;border-radius:14px;min-height:49px}
+#trackingSetup {width:min(430px,96vw);max-height:90dvh}
+#trackingSetup .dialog-head {padding-block:5px}
+#referenceBoard {display:block;width:min(100%,43svh);height:auto;margin:14px auto;border-radius:9px}
+#referenceTurn {color:var(--lime);font-size:.95rem}
+#referenceNote {font-size:.9rem;color:#d0d8cf;line-height:1.46;margin:6px 0}
+#autoLabel {display:flex;gap:10px;min-height:44px;align-items:center;font-size:.91rem}
+#autoLabel input {accent-color:var(--lime);width:20px;height:20px;margin:0}
+.trackBottom {padding:7px 14px 14px;position:sticky;bottom:0;background:#1b201d}
+.trackBottom button {height:48px;border-radius:13px}
+#tracking {background:#1b231c;border:1px solid #354435;border-radius:17px;padding:0 12px 11px}
+.trackTop {display:flex;align-items:center;gap:9px}
+.trackTop i {background:#ffc968}
+#tracking[data-tone=good] .trackTop i {background:var(--lime)}
+#tracking[data-tone=warn] .trackTop i {background:var(--red)}
+#trackTitle {font-size:.95rem;letter-spacing:-.01em}
+#trackEnd {margin-left:auto;font-size:.83rem;color:var(--muted);width:42px}
+#trackStatus {font-size:.86rem;color:#cad4c7;line-height:1.4}
+#tracking[data-tone=warn] #trackStatus {color:var(--red)}
+#trackHistory {white-space:nowrap;overflow:auto;padding:9px 0;color:var(--lime);font:600 .84rem/1.4 var(--mono)}
+#trackHistory:empty {padding:5px 0}
+.trackButtons,#trackPromo {display:flex;gap:6px}
+.trackButtons button,#trackPromo button {flex:1;background:#303a30;color:#e7ede4;min-height:44px;font-size:.86rem;font-weight:580}
+.trackButtons button:disabled {opacity:.4;cursor:default}
+#trackPromo button {margin-top:8px;color:var(--lime);font-size:.8rem}
+body.following #position,body.following #dismiss,body.following #turnLabel {display:none}
+body.following #engineHead {min-height:23px}
+body.following #engineHead::before {content:'Stockfish 18 Lite';font-size:.78rem;color:var(--muted)}
+body.following #vision.hasBoard #calInfo {display:none}
+body.following #analysis:has(#engineHead[hidden]) {display:none}
+body.trackingBlocked #arrows,body.trackingBlocked #analysis {display:none}
+#compactTrack {display:none}
+body.expanded #compactTrack {display:block;padding:5px;font-size:.86rem;color:var(--lime);text-align:center}
+body.expanded #compactTrack[hidden] {display:none}
+body:has(#trackingSetup[open]){overflow:hidden}
+#trackPanel {min-width:0}
+#trackingSetup #trackBegin {color:#101709;background:var(--lime);border:0}
+#trackingSetup .tabs button[aria-pressed=true] {color:var(--lime);border-color:#82ac60;background:#32402c}
+#trackPromo button {text-transform:capitalize}
+#trackPanel[hidden] {display:none}

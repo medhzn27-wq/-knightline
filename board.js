@@ -10,6 +10,7 @@ function createBoardCamera(video, log) {
   const names = ['a1','h1','h8','a8'];
   const near = ['near left','near right','far right','far left'];
   let running = false, editing = false, showBoard = false, loaded = false;
+  let observer=null, lastVideoTime=-1;
   let worker, timer, timeout, config, mapping, stored, signature, track, source, profile;
   let points = [], pointer, box, inverse, key = 0, painting = false;
   const valid = p => Array.isArray(p) && p.length===2 && p.every(x=>Number.isFinite(x) && x>=0 && x<=1);
@@ -79,9 +80,10 @@ function createBoardCamera(video, log) {
     $('grid').disabled=!on;
     clearTimeout(timer);
     window.dispatchEvent(new Event("boardview"));
-    if(on && !painting) sample();
+    if((on || observer) && !painting) sample();
   }
   function resetJob() {
+    observer=null;
     key++;
     clearTimeout(timer); clearTimeout(timeout);
     painting=false; mapping=null; inverse=null;
@@ -126,8 +128,12 @@ function createBoardCamera(video, log) {
         } else if(data.type==='frame'){
           clearTimeout(timeout);
           painting=false;
-          if(!showBoard || editing) return;
-          output.putImageData(new ImageData(data.pixels,512,512),0,0);
+          if((!showBoard && !observer) || editing) return;
+          if(observer && video.currentTime!==lastVideoTime){
+            lastVideoTime=video.currentTime;
+            observer(data.pixels,performance.now());
+          }
+          if(showBoard)output.putImageData(new ImageData(data.pixels,512,512),0,0);
           timer=setTimeout(sample,profile==='low'?200:125);
         }
       };
@@ -163,7 +169,7 @@ function createBoardCamera(video, log) {
     log('Board ready · 512 × 512 · 64 squares · '+(profile==='low'?5:8)+' fps target.');
   }
   function sample() {
-    if(!running || editing || !showBoard || !mapping || !inverse || painting) return;
+    if(!running || editing || (!showBoard && !observer) || !mapping || !inverse || painting) return;
     if(video.readyState<2 || video.paused || track.muted) {
       timer=setTimeout(sample,250);return;
     }
@@ -348,6 +354,11 @@ function createBoardCamera(video, log) {
   window.addEventListener('orientationchange',()=>setTimeout(resize,300));
   return {
     // File/rank grid units to normalized coordinates of the original camera image.
+    follow(callback){
+      observer=callback;
+      lastVideoTime=-1;
+      if(callback&&!painting){clearTimeout(timer);sample();}
+    },
     projection(){
       return running && inverse && !editing ? {flat:showBoard,project} : null;
     },

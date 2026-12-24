@@ -1,3 +1,4 @@
+import {MoveTracker} from './tracking.js';
 import {Chess, DEFAULT_POSITION, validateFen} from './chess.js';
 
 const $ = id=>document.getElementById(id);
@@ -222,7 +223,7 @@ function repaint(){
 function paint(){
   const bd=board.projection();
   const digital=document.body.classList.contains('digital');
-  canvas.hidden=!active||(!digital&&!bd);
+  canvas.hidden=!active||(!digital&&!bd)||trackingBlocked;
   if(canvas.hidden)return;
   const W=canvas.clientWidth,H=canvas.clientHeight;
   if(!W||!H)return;
@@ -383,4 +384,198 @@ function run(){
   sf.onmessage=e=>String(e.data).split(/\r?\n/).forEach(s=>handle(s.trim()));
   sf.postMessage('uci');
 }
-reset(game);refresh();log('Manual analysis ready · chess.js 1.4.0.');
+
+
+// Tracking shares the editor's chess.js game. The only way a camera frame
+// changes that game is through a verified legal move in MoveTracker.accept.
+const trackDialog=$('trackingSetup');
+let trackingBlocked=false, following=false, tracker=null, paused=false, resuming=false;
+let plannedGame,auto=true, promotionVisible=false, phase='', latest='', recorded=[];
+let lastFrame=0, staleTimer=0, firstIssue='';
+function suspendHints(on){
+  if(on===trackingBlocked)return;
+  trackingBlocked=on;
+  document.body.classList.toggle('trackingBlocked',on);
+  repaint();
+}
+function clearHints(){
+  stopEngine();rows=[];active=false;focus=-1;status='';failed=false;refresh();
+}
+function trackMessage(state,message,tone='wait'){
+  const turn=side(game.turn())+' to move';
+  const label=state+' · '+turn;
+  if(phase===label && $('trackStatus').textContent===message)return;
+  phase=label;
+  $('tracking').dataset.tone=tone;
+  $('trackTitle').textContent=label;
+  $('trackStatus').textContent=message;
+  $('compactTrack').textContent=state+' · '+(latest?latest+' · ':'')+turn;
+}
+function showHistory(){
+  const node=$('trackHistory');
+  const history=game.history({verbose:true});
+  const list=history.map((m,i)=>{
+    const number=m.before.split(' ')[5];
+    return (m.color==='w'?number+'. ':!i?number+'… ':'')+m.san;
+  });
+  node.textContent=list.join('  ');
+  node.scrollLeft=node.scrollWidth;
+  const last=history.at(-1);
+  latest=last?last.san:'';
+  $('trackUndo').disabled=!recorded.length;
+}
+function readyMessage(){
+  const last=recorded.at(-1);
+  const message=last?last.san+' · '+last.from+' → '+last.to+'. Move when ready.':'Make one move and lift your hand away.';
+  trackMessage('Ready',message,'good');
+}
+function unwatch(){
+  board.follow(null);tracker=null;
+  clearInterval(staleTimer);
+  $('trackPromo').hidden=true;
+  promotionVisible=false;
+}
+function pauseTracking(text){
+  unwatch();paused=true;
+  suspendHints(true);
+  stopEngine();
+  $('trackPause').disabled=false;
+  $('trackPause').textContent='Resume';
+  trackMessage('Paused',text);
+}
+function endTracking(){
+  unwatch();following=false;paused=false;
+  if(trackDialog.open)trackDialog.close();
+  $('trackOpen').hidden=false;
+  $('tracking').hidden=true;$('compactTrack').hidden=true;
+  document.body.classList.remove('following');
+  suspendHints(false);
+  phase='';recorded=[];latest='';
+  clearHints();log('Tracking ended. Position retained for this session.');
+}
+function available(){
+  const mapped=!!board.projection();
+  if(!mapped){
+    if(trackDialog.open)trackDialog.close();
+    if(following)endTracking();
+  }
+  $('trackPanel').hidden=!mapped;
+}
+window.addEventListener('boardview',available);
+function chooseReference(initial){
+  plannedGame=initial?new Chess():game;
+  drawBoard($('referenceBoard').getContext('2d'),position(plannedGame),0,0,800);
+  $('useStart').setAttribute('aria-pressed',String(initial));
+  $('useCurrent').setAttribute('aria-pressed',String(!initial));
+  $('referenceTurn').textContent=side(plannedGame.turn())+' to move';
+  const over=plannedGame.isCheckmate()||plannedGame.isStalemate()||plannedGame.isInsufficientMaterial();
+  $('referenceNote').textContent=over?'This position has ended. Choose a different position.':
+    'Match this diagram on your board. Keep hands clear and wait for Ready before moving.';
+  $('trackBegin').disabled=over;
+}
+function openTracking(resume){
+  if(!board.projection())return;
+  resuming=resume;
+  $('trackHeading').textContent=resume?'Check the board':'Track moves';
+  $('trackBegin').textContent=resume?'Resume tracking':'Start tracking';
+  $('useStart').parentElement.hidden=resume;
+  chooseReference(!resume&&game.fen()===DEFAULT_POSITION&&!game.history().length);
+  trackDialog.showModal();trackDialog.scrollTop=0;
+}
+$('useStart').onclick=()=>chooseReference(true);
+$('useCurrent').onclick=()=>chooseReference(false);
+$('trackOpen').onclick=()=>openTracking(false);
+$('trackCancel').onclick=()=>trackDialog.close();
+$('trackEnd').onclick=endTracking;
+$('trackPause').onclick=()=>{
+  if(paused)openTracking(true);
+  else pauseTracking('Check the physical position against the diagram when you resume.');
+};
+$('trackEdit').onclick=()=>{endTracking();openEditor();};
+$('trackUndo').onclick=()=>{
+  if(!recorded.length)return;
+  const last=game.undo();recorded.pop();
+  clearHints();showHistory();
+  pauseTracking('Undid '+last.san+'. Restore the pieces on your board, then tap Resume.');
+  log('Tracking undo · '+last.san);
+};
+function committed(event){
+  const m=event.move;
+  recorded.push(m);showHistory();
+  $('trackPromo').hidden=true;promotionVisible=false;
+  log('Tracked '+m.from+' → '+m.to+' · '+m.san);
+  suspendHints(false);
+  const end=game.isCheckmate()||game.isStalemate()||game.isInsufficientMaterial();
+  if(end){
+    unwatch();paused=true;$('trackPause').textContent='Finished';$('trackPause').disabled=true;
+    trackMessage('Game over',m.san+' · '+(game.isCheckmate()?'Checkmate.':game.isStalemate()?'Stalemate.':'Insufficient material.'),'good');
+    clearHints();
+    return;
+  }
+  readyMessage();
+  if(auto)run();else clearHints();
+}
+for(const p of 'qrbn')button('trackPromo',names[p],()=>{
+  if(!tracker||!promotionVisible||performance.now()-lastFrame>700)return;
+  const event=tracker.promote(p);
+  if(event)committed(event);
+});
+function onTrackedFrame(pixels,now){
+  if(!tracker)return;
+  try {
+    lastFrame=now;
+    const e=tracker.feed(pixels,now);
+    const visible=e.type==='ready'||e.type==='still'||e.type==='move';
+    suspendHints(!visible);
+    promotionVisible=e.type==='promotion';
+    $('trackPromo').hidden=!promotionVisible;
+    switch(e.type){
+      case 'alignment':case 'obstruction':
+        firstIssue=e.type==='alignment'?'Check the pieces, grid alignment and square contrast.':'Remove your hand or extra pieces and reduce shadows.';
+        trackMessage('Check setup',firstIssue,'warn');break;
+      case 'starting':if(!firstIssue)trackMessage('Preparing','Keep the board still and hands clear.');break;
+      case 'ready':readyMessage();log('Tracking reference ready.');if(auto)run();break;
+      case 'still':readyMessage();break;
+      case 'moving':trackMessage('Motion','Wait for your hand to clear.');break;
+      case 'covered':trackMessage('Waiting','Board obscured or too many changes. Keep hands clear.');break;
+      case 'light':trackMessage('Lighting changed','Restore even light, or pause and resume on the matching position.','warn');break;
+      case 'uncertain':{
+        const cells=e.hits?.map(coord).join(', ');
+        trackMessage('Check board',(cells?'Changes on '+cells+'. ':'')+'No clear legal move. Restore the board or tap Correct.','warn');
+        break;
+      }
+      case 'settling':trackMessage('Checking','Keep the pieces still.');break;
+      case 'promotion':
+        trackMessage('Promotion','Place the promoted piece on '+e.move.to+', then choose it below.');
+        $('compactTrack').textContent='Exit expanded view to choose the promotion.';
+        break;
+      case 'move':committed(e);break;
+    }
+  }catch(e){
+    log('Tracker · '+e.message,true);
+    pauseTracking('Tracking interrupted. Check the board and resume.');
+  }
+}
+$('trackBegin').onclick=()=>{
+  if(!board.projection())return;
+  trackDialog.close();clearHints();
+  if(!resuming){recorded=[];game=plannedGame;}
+  auto=$('autoAnalyze').checked;
+  firstIssue='';$('trackPause').disabled=false;
+  following=true;paused=false;
+  $('trackOpen').hidden=true;
+  $('tracking').hidden=false;$('compactTrack').hidden=false;
+  $('trackPause').textContent='Pause';
+  document.body.classList.add('following');
+  showHistory();suspendHints(true);
+  trackMessage('Preparing','Keep the board still and hands clear.');
+  tracker=new MoveTracker(game);
+  lastFrame=performance.now();
+  staleTimer=setInterval(()=>{
+    if(tracker&&performance.now()-lastFrame>2400)pauseTracking('No new frames. Check your camera and resume.');
+  },650);
+  board.follow(onTrackedFrame);
+  log('Tracking started · '+(auto?'suggestions on':'suggestions off'));
+  window.scrollTo(0,0);
+};
+reset(game);refresh();available();log('Move tracking ready · chess.js 1.4.0.');

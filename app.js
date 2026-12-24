@@ -5,7 +5,7 @@
   const video = $('video');
   const source = $('source');
   const quality = $('quality');
-  const VERSION = '3.0.0';
+  const VERSION = '4.0.0';
   const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const web = location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext);
   const journal = [];
@@ -95,7 +95,7 @@
   window.knightline = { board, log };
   window.addEventListener('load', () => {
     if (!$('position') || !$('position').disabled) return;
-    const msg = 'Analysis failed to load. Check analysis.js and chess.js on GitHub, then reload.';
+    const msg = 'Analysis failed to load. Check tracking.js, analysis.js and chess.js on GitHub, then reload.';
     $('position').querySelector('span').textContent = 'Analysis unavailable';
     $('analysisNote').hidden = false;
     $('analysisNote').textContent = msg;

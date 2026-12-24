@@ -1,7 +1,11 @@
-KNIGHTLINE   /   PHASE 3   /   v3.0.0
-Manual chess analysis with live arrows
+KNIGHTLINE   /   PHASE 4   /   v4.0.0
+Automatic move tracking on a fixed physical chessboard
 
-This is a complete replacement including the camera and calibration. No separate installation of either earlier version is required. Positions are entered by hand. The camera does not recognize pieces, detect moves or filter hands yet. Use on permitted training boards and for reviewing finished games.
+This is the full app with camera, calibration, manual position entry, tracking and optional Stockfish analysis. Use on training boards where help is permitted or for post-game review. The tracker starts from a known setup. It cannot identify the individual pieces in an arbitrary photograph.
+
+QUICK TEST WITH A BOARD
+
+Start camera → Calibrate board → tap a1, h1, h8, a8 → Use board. Arrange the normal starting position. Tap Track moves → Start position → Start tracking. Wait for Ready. Move the white pawn from e2 to e4, then take your hand away. Check for 1. e4 and Black to move before moving Black’s pawn from d7 to d5. Wait for d5. Capture from e4 to d5. You should see 1. e4 d5 2. exd5 and Black to move.
 
 QUICK TEST WITHOUT A CAMERA
 
@@ -9,7 +13,7 @@ Open the installed app. Tap Analyze a position → Try mate in 1 → Analyze pos
 
 INSTALL OR UPDATE FROM YOUR PHONE
 
-1. Save the ZIP to Files. Tap the ZIP to extract it. Open the new folder and confirm that all 21 files are together.
+1. Save the ZIP to Files. Tap the ZIP to extract it. Open the new folder and confirm that all 22 files are together.
 
    index.html            app.js             styles.css
    sw.js                 board.js           vision-worker.js
@@ -17,23 +21,24 @@ INSTALL OR UPDATE FROM YOUR PHONE
    icon-192.png          icon-512.png       viewfinder.svg
    OPENCV-LICENSE.txt    SETUP.txt
    chess.js              analysis.js        CHESS-LICENSE.txt
+   tracking.js
    stockfish-18-lite-single.js
    stockfish-18-lite-single.wasm
    STOCKFISH-GPL.txt     CREDITS.txt        Stockfish-source.zip
 
-   Leave Stockfish-source.zip intact. It contains the engine source for redistribution and is not run by the app. Upload it with the other 20 files.
+   Leave Stockfish-source.zip intact. It contains the engine source for redistribution and is not run by the app. Upload it with the other 21 files.
 
 2. Use your existing GitHub repository. If this is a first install, create a repository at https://github.com/new with Add README enabled. GitHub Free requires a public repository for Pages. Only publish these files if you want the site and source to be public. They contain no personal calibration data. Leave the repository private if you prefer to keep the files private and use a suitable private HTTPS host.
 
-3. In the repository Code tab, choose the menu next to Code → Upload files, or Add file → Upload files. In your phone's file browser select the 21 extracted files together. Commit directly to main (or your Pages branch). Keep the filenames unchanged and replace the files with matching names. The list at the top level should include index.html, app.js and opencv.js together. Upload the contents directly, without an enclosing folder or duplicate names like app (1).js. If an older Knightline-Phase-2 folder already exists, leave it alone. Update the root alongside README.md and open the root Pages link. The GitHub README may remain.
+3. In the repository Code tab, choose the menu next to Code → Upload files, or Add file → Upload files. In your phone's file browser select the 22 extracted files together. Commit directly to main (or your Pages branch). Keep the filenames unchanged and replace the files with matching names. The list at the top level should include index.html, app.js and opencv.js together. Upload the contents directly, without an enclosing folder or duplicate names like app (1).js. If an older Knightline-Phase-2 folder already exists, leave it alone. Update the root alongside README.md and open the root Pages link. The GitHub README may remain.
 
 4. Go to the repository's Settings → Pages. If Pages was configured before, keep that source. For a first setup select Deploy from a branch, main and /(root), then Save. Use the repository's actual branch name. If a menu is missing, try Request Desktop Website. In Actions check that the latest Pages deployment succeeds. Open Visit site from Settings → Pages. This gives the exact HTTPS URL, including any leading hyphen in the repository name. A 404 can mean a deployment is pending, disabled or failed. Verify the source, branch and top-level index.html. Do not open the HTML file in Files.
 
 5. On iPhone open the published site in Safari. Use Share → Add to Home Screen → Open as Web App if shown → Add. On Android open the Chrome menu and choose Install or Add to Home screen. If already installed, keep your Home Screen icon if it points to this exact URL. Replace a shortcut that points inside an older version folder.
 
-6. Open the Home Screen app online. Wait for Offline ready. The first download includes about 18 MB of app files including OpenCV and Stockfish. Open Diagnostics and look for Knightline 3.0.0 and 14 verified app files. The service worker is installed separately. The setup guide, notices, source archive and licenses are separate from the offline runtime.
+6. Open the Home Screen app online. Wait for Offline ready. The first download includes about 18 MB of app files including OpenCV and Stockfish. Open Diagnostics and look for Knightline 4.0.0 and 15 verified app files. The service worker is installed separately. The setup guide, notices, source archive and licenses are separate from the offline runtime.
 
-   If the app still reports 1.0.0 or 2.0.0, allow time for the new deployment to finish. Open the site online, close all Knightline windows and restart the app online. A first visit may still display the old version while the browser installs the update. Retry Diagnostics → Check offline files if needed. Check that board.js, vision-worker.js and opencv.js uploaded correctly.
+   If the app still reports an earlier version, allow time for the new deployment to finish. Open the site online, close all Knightline windows and restart the app online. A first visit may still display the old version while the browser installs the update. Retry Diagnostics → Check offline files if needed. Check that tracking.js, board.js, vision-worker.js and opencv.js uploaded correctly.
 
 CALIBRATE
 
@@ -54,7 +59,25 @@ CALIBRATE
 
 5. Tap Camera or Board to change views. The grid button toggles coordinates and lines. The expand icon enlarges the current view. Recalibrate if the alignment drifts. Forget erases the saved calibration. Calibration is kept in local browser storage for the most recent setup. Storage cleanup, a new lens, a change of resolution, profile, orientation or a changed camera label can require another calibration. The app cannot detect all physical movement of the board or stand.
 
-ANALYZE ON THE LIVE BOARD
+TRACK A GAME
+
+1. Use a rigid overhead stand. Keep the full board in view and select a regular rear lens, preferably at 720p. Turn on even lighting. Calibrate from White’s side. The top-down view should show a1 in the lower left and h8 in the upper right.
+
+2. Tap Track moves. Select Start position to begin a new game or Current position to continue the game in memory or use a manually entered position. Confirm the diagram, including side to move, before tapping Start tracking. You can turn off Show Stockfish suggestions to record moves without analysis. This also reduces battery use.
+
+3. Hold still for about two seconds, with hands and sleeves out of frame, until Ready appears. Each square is compared against this starting view. The app checks for large obstructions and low contrast but cannot confirm piece identities. If Check setup persists, clear the board of extra objects, improve the contrast and check calibration.
+
+4. Play one move at a time. Wait until the move appears in the history before the next move. Either Camera or Board view works. The app compares stable changes against legal moves. It hides suggestions during motion and uncertain changes. When one legal change matches for several frames, the app updates the position and optionally reruns Stockfish. Short searches are estimates. Tap a move row to isolate its arrow.
+
+5. For a capture, take the captured piece off the board. For en passant also remove the pawn on the adjacent square. When castling move the king first, then immediately the rook. A rook moved first and left in place can look like a legal rook-only move. When promoting, replace the pawn with the chosen piece and tap its name on screen after the board settles. Exit expanded view to choose.
+
+6. If a move is missed, avoid playing another. Remove your hand, center both pieces or restore the last accepted position and try again. If it is still incorrect, tap Correct. This ends tracking and opens the position editor. Use Play moves to enter the missed move, or Place pieces to correct the board. Check turn and castling rights, tap Analyze position, then Track moves → Current position. Wait for Ready again.
+
+7. Undo retracts the last move recorded in this tracking session and pauses. Restore the pieces physically, including any captured piece. Tap Resume, match the diagram and resume tracking. Pause and Resume can also refresh a reference after a lighting change. Do not use Resume to skip an unrecorded move.
+
+8. End leaves the chess position in memory. Recalibration, camera restart, lens or resolution changes, app switching and camera interruptions can end or pause tracking. Before continuing, match the board to the current position. Use the manual editor to copy the FEN before reloading. Reloading clears the game. No camera images are saved.
+
+MANUAL ANALYSIS OUTSIDE TRACKING MODE
 
 1. In Board view or Camera view, tap Analyze a position. The digital board always has White at the bottom. It starts from the normal initial position. Use one of three methods.
 
@@ -75,7 +98,9 @@ ANALYZE ON THE LIVE BOARD
 CHECKPOINT TEST
 
 • Verify that a1 is at bottom left in Board view and h8 at top right. A dark a1 alone cannot distinguish a 180-degree rotation. Check a known piece or marker.
-• Move a piece from e2 to e4. Verify its base lines up with both labeled squares and that the picture updates. Enter e2 to e4 manually as well before analyzing Black’s response.
+• Follow Quick test with a board. Check that the three moves are listed once each. Switch between Board and Camera.
+• Hold a hand over several central squares, then remove it without moving any piece. The history should stay unchanged.
+• After exd5 tap Undo, physically restore the two pawns, tap Resume and repeat the capture.
 • Toggle the grid, switch to Camera and back, and expand the board. Check all four edges for clipping.
 • Stop and start with the same settings. Expect the board to return automatically unless storage or the camera details changed.
 • After Offline ready, close the installed app and turn off Wi-Fi and mobile data. Reopen from the same Home Screen icon, tap Start camera and verify Board view still works. With networking still off, rerun Try mate in 1 on the digital board to verify the engine. Restore connectivity.
@@ -83,21 +108,23 @@ CHECKPOINT TEST
 
 TROUBLESHOOTING
 
+False or missed moves — This is image differencing, not hand or piece identification. A stationary fingertip, strong shadow, low-contrast piece, camera shake, glare, multiple moves or a bumped piece can confuse it. Adjust lighting and keep pieces centered. Use Correct if the history is wrong. Stop and recalibrate if the phone or board shifted.
+
 Curved grid lines or misplaced center squares — A perspective transform assumes a flat board and straight lines. Avoid an ultra-wide lens. Raise the phone, center the lens and recalibrate. Keep the board flat.
 
 Pieces leaning sideways — The correction maps the board surface. Tall pieces still show perspective. Judge position by the base. Move closer to a true overhead view.
 
 Shadows, glare or blur — Use diffuse light from two sides. Clean the lens. Wait for focus and exposure to settle before tapping Calibrate board.
 
-Phone getting warm — Select 480p and recalibrate. Switch to Camera to suspend the warp or Stop camera to release camera and worker resources. Your browser may decline the screen wake lock.
+Phone getting warm — Select 480p and recalibrate. Pause tracking or disable suggestions when resuming. Camera view still needs a warp during tracking. Stop camera releases camera and worker resources. Your browser may decline the screen wake lock.
 
 Blocked camera — Open the HTTPS address in Safari or Chrome, allow camera access in the browser and phone settings, and close other camera apps. System default may use a selfie lens. Select a back camera after granting permission.
 
-Analysis unavailable — Check the filenames, especially chess.js, analysis.js and both stockfish-18-lite-single files. Make sure all 14 runtime files are verified. Reconnect and retry Diagnostics → Check offline files. If a search stops, reopen Edit position and analyze again.
+Analysis unavailable — Check the filenames, especially tracking.js, chess.js, analysis.js and both stockfish-18-lite-single files. Make sure all 15 runtime files are verified. Reconnect and retry Diagnostics → Check offline files. If a search stops, reopen Edit position and analyze again.
 
 PRIVACY AND SOFTWARE
 
-Frames, the temporary calibration image and the perspective transform are processed on the phone. Chess positions and engine results stay in session memory. No microphone, frame or position uploads, or analytics. Only the four normalized points and camera setup details are saved locally. GitHub Pages hosts static files. Anyone who can reach a public site can download its code. Publishing the site does not give visitors access to your phone's camera.
+Frames, the temporary calibration image and the perspective transform are processed on the phone. Chess positions and engine results stay in session memory. No microphone, frame or position uploads, or analytics. The session log may include moves. Review before sharing. Only the four normalized points and camera setup details are saved locally. GitHub Pages hosts static files. Anyone who can reach a public site can download its code. Publishing the site does not give visitors access to your phone's camera.
 
 See CREDITS.txt for Stockfish.js and chess.js notices and source. This package includes the unmodified OpenCV.js 4.10.0 browser build with embedded WebAssembly. See OPENCV-LICENSE.txt.
 https://docs.opencv.org/4.10.0/opencv.js
